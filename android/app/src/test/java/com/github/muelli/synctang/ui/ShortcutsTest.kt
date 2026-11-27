@@ -101,11 +101,37 @@ class ShortcutsTest {
         assertEquals("Esc", Chord.ESCAPE.describe())
         assertEquals("Ctrl+Shift+C", AppAction.COPY_COMMAND.chord!!.describe())
         assertEquals("Ctrl+P", AppAction.PAIR_AGAIN.chord!!.describe())
-        assertEquals("Ctrl+1", AppAction.TOGGLE_DEVICE_ID.chord!!.describe())
+        assertEquals("Ctrl+D", AppAction.TOGGLE_DEVICE_ID.chord!!.describe())
+        assertEquals("Ctrl+K", AppAction.TOGGLE_KEY_ID.chord!!.describe())
+    }
+
+    /** As the number of a tab in a browser: Ctrl and the place on the list, counting from 1, up to 9. */
+    @Test
+    fun theNumberKeysUnlockTheMachinesInTheirPlaceOnTheList() {
+        for (place in 1..9) {
+            val action = AppAction.unlockMachine(place)!!
+            assertEquals("Ctrl+$place", action.chord!!.describe())
+            assertEquals(place, action.number)
+        }
+        assertNull(AppAction.unlockMachine(0))
+        assertNull(AppAction.unlockMachine(10))
+        assertEquals(9, AppAction.entries.count { it.number != null })
     }
 }
 
 class ShortcutRegistryTest {
+
+    @Test
+    fun aNumberKeyRunsTheMachineInThatPlace() {
+        val registry = ShortcutRegistry()
+        val ran = mutableListOf<Int>()
+        for (place in 1..3) registry.register(AppAction.unlockMachine(place)!!) { ran += place }
+        assertTrue(registry.press(KeyEvent.KEYCODE_2, ctrl = true))
+        assertTrue(registry.press(KeyEvent.KEYCODE_3, ctrl = true))
+        assertEquals(listOf(2, 3), ran)
+        assertFalse("a place with no machine is left alone", registry.press(KeyEvent.KEYCODE_4, ctrl = true))
+        assertFalse("a number alone types a number", registry.press(KeyEvent.KEYCODE_2))
+    }
 
     private fun ShortcutRegistry.press(keyCode: Int, ctrl: Boolean = false, shift: Boolean = false) =
         handle(keyCode, ctrl, shift, alt = false, meta = false)

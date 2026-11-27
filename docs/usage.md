@@ -362,7 +362,8 @@ The app can be driven from a hardware keyboard (Android's desktop mode, or a
 phone with one attached). Tab and Shift+Tab move between controls, Enter or
 Space presses the focused one, and each screen starts with its main control
 focused. Every control also has a key, which works wherever focus is; Meta+/
-shows the ones the current screen offers.
+shows the ones the current screen offers. In a window (desktop mode, a Chromebook, DeX)
+the app opens at 30% of the display's width and 80% of its height, and can be resized.
 
 | Key | Does |
 | --- | --- |
@@ -374,7 +375,8 @@ shows the ones the current screen offers.
 | Ctrl+E | Enrol by hand |
 | Ctrl+Shift+C | Copy the enrolment command |
 | Ctrl+T | Show or hide the technical details of an error |
-| Ctrl+1, Ctrl+2 | Show in full or less: the device ID, the key requested |
+| Ctrl+1 to Ctrl+9 | On the list of machines, unlock the one in that place (the first nine; Ctrl+1 is the first, as Ctrl+Enter is) |
+| Ctrl+D, Ctrl+K | Show in full or less: the device ID, the key requested |
 | Ctrl+G, Ctrl+O | Allow the camera, open the app's settings |
 | Ctrl+Z | Take back a machine that was just forgotten |
 

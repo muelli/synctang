@@ -37,7 +37,8 @@ import com.github.muelli.synctang.rememberAutoFocusRequester
 /**
  * Two machines or more: one row for each, the one unlocked last first. A row is what the Ready screen is
  * for one machine: its name, what discovery last said of it, and its own Unlock. The first row's Unlock has
- * the key and the focus; the others are reached by touch or by moving focus. Forgetting asks first.
+ * the key and the focus; every row up to the ninth also has Ctrl and its number, and the others are reached by
+ * touch or by moving focus. Forgetting asks first.
  */
 @Composable
 internal fun MachinesScreen(
@@ -53,6 +54,7 @@ internal fun MachinesScreen(
             machine = machine,
             readiness = state.readiness[machine.deviceId] ?: Readiness(),
             first = index == 0,
+            place = index + 1,
             onUnlock = { onUnlock(machine) },
             onPairAgain = onPairAnother,
             onCheckAgain = { onCheckAgain(machine) },
@@ -72,6 +74,7 @@ private fun MachineRow(
     machine: Machine,
     readiness: Readiness,
     first: Boolean,
+    place: Int,
     onUnlock: () -> Unit,
     onPairAgain: () -> Unit,
     onCheckAgain: () -> Unit,
@@ -114,6 +117,8 @@ private fun MachineRow(
                 else -> AppAction.UNLOCK_THIS
             }
             val press = if (machine.needsPairing) onPairAgain else onUnlock
+            // Ctrl+1 to Ctrl+9 press the button of the machine in that place, whatever it is for it.
+            AppAction.unlockMachine(place)?.let { RegisterShortcut(it, onInvoke = press) }
             val buttonModifier = if (first) {
                 Modifier.focusRequester(rememberAutoFocusRequester()).shortcut(action, onInvoke = press)
             } else {

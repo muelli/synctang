@@ -37,6 +37,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- The size of the window where windows have a size: Android's desktop mode, a Chromebook, DeX. A share of the
+                 display, not dp: a size in dp is turned into pixels with the density of the phone when the app is read,
+                 so on a monitor with another density, or a phone docked to one, the window came out much too big (1155 dp
+                 wide for 440 dp, measured). A phone ignores this, and so does a window the person has already resized. -->
+            <layout
+                android:defaultWidth="30%"
+                android:defaultHeight="80%" />
         </activity>
 
         <!-- The unlock widget. The system sends its updates; nothing else has a reason to. -->

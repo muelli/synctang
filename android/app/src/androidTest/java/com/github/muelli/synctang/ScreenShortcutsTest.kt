@@ -151,6 +151,23 @@ class ScreenShortcutsTest {
     }
 
     @Test
+    fun theNumberKeysUnlockTheMachinesInTheirPlace() {
+        val second = machine.copy(deviceId = "BBBBBBB-BBBBBBB-BBBBBBB-BBBBBBB-BBBBBBB-BBBBBBB-BBBBBBB-BBBBBBB", name = "attic")
+        val third = machine.copy(deviceId = "CCCCCCC-CCCCCCC-CCCCCCC-CCCCCCC-CCCCCCC-CCCCCCC-CCCCCCC-CCCCCCC", name = "cellar")
+        show {
+            MachinesScreen(
+                UnlockUiState.Machines(listOf(machine, second, third), identity),
+                { calls += "unlock ${it.name}" }, {}, {}, {},
+            )
+        }
+        press(AppAction.UNLOCK_MACHINE_3)
+        press(AppAction.UNLOCK_MACHINE_1)
+        press(AppAction.UNLOCK_MACHINE_2)
+        assertEquals(listOf("unlock cellar", "unlock ${machine.name}", "unlock attic"), calls)
+        assertTrue(AppAction.UNLOCK_MACHINE_4 !in registry.available)
+    }
+
+    @Test
     fun approve() {
         show {
             ApproveScreen(

@@ -68,7 +68,7 @@ internal enum class Role { PRIMARY, BACK, OTHER }
  * answers, which is why dismissing the undo bar is declared last: while
  * it is up, Escape leaves the screen underneath rather than the bar.
  */
-internal enum class AppAction(val role: Role, val chord: Chord?, @StringRes val label: Int) {
+internal enum class AppAction(val role: Role, val chord: Chord?, @StringRes val label: Int, val number: Int? = null) {
     UNLOCK(Role.PRIMARY, Chord.CTRL_ENTER, R.string.unlock_action),
     APPROVE(Role.PRIMARY, Chord.CTRL_ENTER, R.string.unlock_approve),
     UNLOCK_AGAIN(Role.PRIMARY, Chord.CTRL_ENTER, R.string.unlock_again),
@@ -89,8 +89,19 @@ internal enum class AppAction(val role: Role, val chord: Chord?, @StringRes val 
 
     PAIR_AGAIN(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_P), R.string.pair_again),
 
-    /** A machine's own Unlock on the list: the first row's is [UNLOCK]; no key for the others. */
+    /** A machine's own Unlock on the list: the first row's is [UNLOCK]; no key for a row past the ninth. */
     UNLOCK_THIS(Role.OTHER, null, R.string.unlock_action),
+
+    /** Ctrl+1 to Ctrl+9: the machine in that place on the list, as the number of a tab in a browser. */
+    UNLOCK_MACHINE_1(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_1), R.string.shortcut_unlock_machine, 1),
+    UNLOCK_MACHINE_2(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_2), R.string.shortcut_unlock_machine, 2),
+    UNLOCK_MACHINE_3(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_3), R.string.shortcut_unlock_machine, 3),
+    UNLOCK_MACHINE_4(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_4), R.string.shortcut_unlock_machine, 4),
+    UNLOCK_MACHINE_5(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_5), R.string.shortcut_unlock_machine, 5),
+    UNLOCK_MACHINE_6(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_6), R.string.shortcut_unlock_machine, 6),
+    UNLOCK_MACHINE_7(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_7), R.string.shortcut_unlock_machine, 7),
+    UNLOCK_MACHINE_8(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_8), R.string.shortcut_unlock_machine, 8),
+    UNLOCK_MACHINE_9(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_9), R.string.shortcut_unlock_machine, 9),
 
     /** No key, on purpose: it takes a machine off the list. */
     FORGET(Role.OTHER, null, R.string.forget_action),
@@ -102,8 +113,8 @@ internal enum class AppAction(val role: Role, val chord: Chord?, @StringRes val 
     ENROL_BY_HAND(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_E), R.string.pair_by_hand),
     COPY_COMMAND(Role.OTHER, Chord.ctrlShift(KeyEvent.KEYCODE_C), R.string.pair_copy),
     TOGGLE_DETAILS(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_T), R.string.error_details_show),
-    TOGGLE_DEVICE_ID(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_1), R.string.shortcut_toggle_device_id),
-    TOGGLE_KEY_ID(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_2), R.string.shortcut_toggle_key_id),
+    TOGGLE_DEVICE_ID(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_D), R.string.shortcut_toggle_device_id),
+    TOGGLE_KEY_ID(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_K), R.string.shortcut_toggle_key_id),
     GRANT_CAMERA(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_G), R.string.pair_grant_camera),
     OPEN_SETTINGS(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_O), R.string.pair_open_settings),
     UNDO(Role.OTHER, Chord.ctrl(KeyEvent.KEYCODE_Z), R.string.pair_undo),
@@ -119,6 +130,12 @@ internal enum class AppAction(val role: Role, val chord: Chord?, @StringRes val 
     REPLACE_KEY(Role.OTHER, null, R.string.key_attention_replace),
 
     DISMISS(Role.BACK, Chord.ESCAPE, R.string.pair_undo_dismiss),
+    ;
+
+    companion object {
+        /** The action for the machine in place [place] on the list, counting from 1; none past the ninth. */
+        fun unlockMachine(place: Int): AppAction? = entries.firstOrNull { it.number == place }
+    }
 }
 
 /**
@@ -163,6 +180,16 @@ private var SemanticsPropertyReceiver.shortcutAction by ShortcutAction
  */
 @Composable
 internal fun Modifier.shortcut(action: AppAction, enabled: Boolean = true, onInvoke: () -> Unit): Modifier {
+    RegisterShortcut(action, enabled, onInvoke)
+    return semantics { shortcutAction = action }
+}
+
+/**
+ * Binds [action] for as long as this is on screen and [enabled], for a control that already carries another action
+ * through [shortcut]: a control has one action in its semantics, and some have a second key.
+ */
+@Composable
+internal fun RegisterShortcut(action: AppAction, enabled: Boolean = true, onInvoke: () -> Unit) {
     val registry = LocalShortcuts.current
     val current by rememberUpdatedState(onInvoke)
     DisposableEffect(registry, action, enabled) {
@@ -170,5 +197,4 @@ internal fun Modifier.shortcut(action: AppAction, enabled: Boolean = true, onInv
         val off = registry.register(action) { current() }
         onDispose(off)
     }
-    return semantics { shortcutAction = action }
 }

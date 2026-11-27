@@ -101,7 +101,8 @@ class MainActivity : FragmentActivity() {
             val chord = action.chord ?: return@mapNotNull null
             val modifiers = (if (chord.ctrl) KeyEvent.META_CTRL_ON else 0) or
                 (if (chord.shift) KeyEvent.META_SHIFT_ON else 0)
-            KeyboardShortcutInfo(getString(action.label), chord.keyCode, modifiers)
+            val label = action.number?.let { getString(action.label, it) } ?: getString(action.label)
+            KeyboardShortcutInfo(label, chord.keyCode, modifiers)
         }
         if (infos.isNotEmpty()) {
             data.add(0, KeyboardShortcutGroup(getString(R.string.shortcut_group_title), infos))

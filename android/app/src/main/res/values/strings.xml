@@ -55,6 +55,7 @@
     <!-- Keyboard shortcut list (Meta+/) -->
     <string name="shortcut_group_title">synctang</string>
     <string name="shortcut_keep_current">Keep the machine already paired</string>
+    <string name="shortcut_unlock_machine">Unlock machine %1$d on the list</string>
     <string name="shortcut_toggle_device_id">Show or hide all of the device ID</string>
     <string name="shortcut_toggle_key_id">Show or hide all of the key requested</string>
 
