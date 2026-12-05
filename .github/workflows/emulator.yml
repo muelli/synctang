@@ -88,8 +88,7 @@ jobs:
       - name: Install gomobile
         working-directory: .
         run: |
-          go install golang.org/x/mobile/cmd/gomobile@latest
-          go install golang.org/x/mobile/cmd/gobind@latest
+          sh scripts/install-gomobile.sh
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Build the app and the test APK
@@ -210,8 +209,7 @@ jobs:
       - name: Install gomobile
         working-directory: .
         run: |
-          go install golang.org/x/mobile/cmd/gomobile@latest
-          go install golang.org/x/mobile/cmd/gobind@latest
+          sh scripts/install-gomobile.sh
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Build the app and the test APK

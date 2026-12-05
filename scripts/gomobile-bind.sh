@@ -25,7 +25,7 @@ if [ -z "$gomobile" ]; then
 	elif [ -x "${HOME}/go/bin/gomobile" ]; then
 		gomobile="${HOME}/go/bin/gomobile"
 	else
-		echo "gomobile not found: go install golang.org/x/mobile/cmd/gomobile@latest" >&2
+		echo "gomobile not found: run scripts/install-gomobile.sh" >&2
 		exit 1
 	fi
 fi

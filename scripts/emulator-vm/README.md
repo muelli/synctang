@@ -25,7 +25,7 @@ On the VM, the build environment is a container image, `synctang-emulator`
     cd /opt/synctang                              # a clone of the repository
     podman run --rm -it --device /dev/kvm -v "$PWD":/work -w /work synctang-emulator bash
     # inside the container:
-    go install golang.org/x/mobile/cmd/gomobile@latest golang.org/x/mobile/cmd/gobind@latest
+    sh scripts/install-gomobile.sh
     scripts/ci-boot-emulator.sh ci
     cd android && ./gradlew connectedDebugAndroidTest -Psynctang.goMobileTarget=android/amd64
 
