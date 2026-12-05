@@ -664,13 +664,21 @@ class UnlockFlow(
         runKeyCheck()
     }
 
+    private var keyCheckAgain = false
+
     private fun checkKeyOnce() {
         if (!keyChecked) runKeyCheck()
     }
 
     private fun runKeyCheck() {
         val shown = _state.value
-        if (keyCheckRunning || (shown !is UnlockUiState.Ready && shown !is UnlockUiState.Machines && shown !is UnlockUiState.NeedsPairing)) return
+        if (shown !is UnlockUiState.Ready && shown !is UnlockUiState.Machines && shown !is UnlockUiState.NeedsPairing) return
+        if (keyCheckRunning) {
+            // The running check may have started before whatever this is asked for (a finger enrolled, the
+            // phone brought back to the foreground): look again when it ends, once however many ask.
+            keyCheckAgain = true
+            return
+        }
         keyChecked = true
         keyCheckRunning = true
         scope.launch {
@@ -696,6 +704,10 @@ class UnlockFlow(
                 logWarn("could not check the key at start", e)
             } finally {
                 keyCheckRunning = false
+                if (keyCheckAgain) {
+                    keyCheckAgain = false
+                    runKeyCheck()
+                }
             }
         }
     }

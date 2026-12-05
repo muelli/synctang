@@ -2040,6 +2040,9 @@ class UnlockFlowTest {
         await<UnlockUiState.Ready>()
         onMain { flow.connect(countingGate) }
         await<UnlockUiState.Connecting>()
+        // The screen says Connecting a moment before the session exists: wait for it, or the count below
+        // is of a session that is about to start, and a second one could pass for the first.
+        awaitSessions(1)
         onMain { flow.unlockRequested(machineA.deviceId, countingGate) }
         assertEquals(1, sessions.size)
 
