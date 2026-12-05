@@ -120,18 +120,24 @@ jobs:
       - name: Build and sign release APK
         if: steps.gate.outputs.ready == 'true'
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          # Job logs need a login to read; annotations do not. So what failed is said as an annotation too.
+          trap 'echo "::error title=Build and sign release APK::line $LINENO: $BASH_COMMAND (exit $?)"' ERR
           pip install --quiet cryptography
           export ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
           # Anything that is not a release tag is a release candidate, and says so in its
           # version name; see versionName in android/app/build.gradle.kts.
           RC_FLAG=""
           if [ "${{ github.ref_type }}" != "tag" ]; then RC_FLAG="-Psynctang.releaseCandidate=true"; fi
-          ( cd android && ./gradlew assembleRelease --stacktrace $RC_FLAG )
+          ( cd android && ./gradlew assembleRelease --stacktrace $RC_FLAG ) 2>&1 | tee "$RUNNER_TEMP/gradle.log" || {
+            echo "::error title=gradle assembleRelease::$(grep -E 'FAILED|What went wrong|^e: |error:' -A2 "$RUNNER_TEMP/gradle.log" | head -8 | tr '\n' '|')"
+            exit 1
+          }
           APP_PASS="$(SEED="$APP_SIGNING_SEED" scripts/derive-signing-key.py app "$RUNNER_TEMP/app.p12")"
           echo "::add-mask::$APP_PASS"
           export APP_PASS
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          echo "::notice title=Tools::build-tools $(basename "$BUILD_TOOLS") of $(ls "$ANDROID_HOME"/build-tools | tr '\n' ' '); $(java -version 2>&1 | head -1); $(python3 --version)"
           CODE="${{ steps.version.outputs.code }}"
           if [ "${{ github.ref_type }}" == "tag" ]; then
             APK_NAME="synctang-$CODE.apk"
