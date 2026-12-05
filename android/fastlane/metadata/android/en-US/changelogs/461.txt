@@ -1,0 +1,3 @@
+- The camera is asked for as soon as you open the pairing screen, so you can scan the QR code straight away.
+- In desktop mode (a Pixel connected to a monitor, a Chromebook, DeX) the window opens at a sensible size.
+- With a keyboard: Ctrl+1 to Ctrl+9 unlock the first nine machines on the list. Showing the device ID and the key ID in full moved from Ctrl+1 and Ctrl+2 to Ctrl+D and Ctrl+K.
