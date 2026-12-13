@@ -129,10 +129,22 @@ jobs:
           # version name; see versionName in android/app/build.gradle.kts.
           RC_FLAG=""
           if [ "${{ github.ref_type }}" != "tag" ]; then RC_FLAG="-Psynctang.releaseCandidate=true"; fi
-          ( cd android && ./gradlew assembleRelease --stacktrace $RC_FLAG ) 2>&1 | tee "$RUNNER_TEMP/gradle.log" || {
-            echo "::error title=gradle assembleRelease::$(grep -E 'FAILED|What went wrong|^e: |error:' -A2 "$RUNNER_TEMP/gradle.log" | head -8 | tr '\n' '|')"
+          # Maven Central answers 429 (Too Many Requests) to the shared runner addresses now and then, and one
+          # refused download fails the build; the release build failed that way on a tag and on main. So it is
+          # tried again, after a wait, and each failed try is said as an annotation (job logs need a login).
+          built=""
+          for attempt in 1 2 3; do
+            if ( cd android && ./gradlew assembleRelease --stacktrace $RC_FLAG ) 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
+              built=yes
+              break
+            fi
+            echo "::warning title=gradle assembleRelease::try $attempt failed: $(grep -E 'Could not GET|Received status code|What went wrong|^e: ' -A1 "$RUNNER_TEMP/gradle.log" | head -6 | tr '\n' '|')"
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 90)); fi
+          done
+          if [ -z "$built" ]; then
+            echo "::error title=gradle assembleRelease::failed three times: $(grep -E 'Could not GET|Received status code|What went wrong|^e: ' -A1 "$RUNNER_TEMP/gradle.log" | head -6 | tr '\n' '|')"
             exit 1
-          }
+          fi
           APP_PASS="$(SEED="$APP_SIGNING_SEED" scripts/derive-signing-key.py app "$RUNNER_TEMP/app.p12")"
           echo "::add-mask::$APP_PASS"
           export APP_PASS
