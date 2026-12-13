@@ -285,25 +285,39 @@ jobs:
 
       - name: Run the test of the hardware key
         # The sensor is touched in the background all the while: the test waits for a fingerprint.
+        #
+        # The enrolment above clicks through Settings and says it is done when the screens stop being about a
+        # fingerprint, which is also what it sees when the flow was left early; whether a fingerprint is there is
+        # for this test to say, and a run failed for that reason alone ("needed here: an enrolled strong
+        # biometric") while the same commit passed on a branch. So when that, and only that, is why the test
+        # failed, the fingerprint is enrolled again and the test tried again, up to three times.
         run: |
           export ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
-          # The screen on, unlocked and staying so: the prompt is cancelled for an app that is not in the foreground.
-          adb shell svc power stayon true
-          adb shell settings put system screen_off_timeout 1800000
-          adb shell input keyevent KEYCODE_WAKEUP
-          adb shell wm dismiss-keyguard
-          sleep 1
-          adb shell input text 1234
-          adb shell input keyevent KEYCODE_ENTER
-          sleep 2
-          ( while true; do adb emu finger touch 1 > /dev/null 2>&1; sleep 1; done ) &
-          toucher=$!
-          ./gradlew connectedDebugAndroidTest -Psynctang.goMobileTarget=android/amd64 \
-            -Pandroid.testInstrumentationRunnerArguments.class=com.github.muelli.synctang.AgreementKeyTest \
-            -Pandroid.testInstrumentationRunnerArguments.requireHardware=true
-          status=$?
-          kill $toucher 2> /dev/null || true
-          exit $status
+          for attempt in 1 2 3; do
+            # The screen on, unlocked and staying so: the prompt is cancelled for an app that is not in the foreground.
+            adb shell svc power stayon true
+            adb shell settings put system screen_off_timeout 1800000
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            sleep 1
+            adb shell input text 1234
+            adb shell input keyevent KEYCODE_ENTER
+            sleep 2
+            ( while true; do adb emu finger touch 1 > /dev/null 2>&1; sleep 1; done ) &
+            toucher=$!
+            if ./gradlew connectedDebugAndroidTest -Psynctang.goMobileTarget=android/amd64 \
+              -Pandroid.testInstrumentationRunnerArguments.class=com.github.muelli.synctang.AgreementKeyTest \
+              -Pandroid.testInstrumentationRunnerArguments.requireHardware=true 2>&1 | tee /tmp/hardware-test.log; then
+              status=0
+            else
+              status=1
+            fi
+            kill $toucher 2> /dev/null || true
+            if [ "$status" -eq 0 ]; then exit 0; fi
+            if [ "$attempt" -eq 3 ] || ! grep -q 'needed here: an enrolled strong biometric' /tmp/hardware-test.log; then exit 1; fi
+            echo "::warning title=enrolment::no fingerprint was enrolled (try $attempt of 3); enrolling again"
+            ../scripts/ci-enroll-fingerprint.sh 2>&1 | cut -c1-300 | sed 's/^/::notice title=enrol again::/'
+          done
 
       - name: Collect logs
         if: always()
