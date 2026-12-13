@@ -28,6 +28,10 @@ on:
       - "android/**"
       - "mobile/**"
       - "mrcore/**"
+      - "go.mod"
+      - "go.sum"
+      - "scripts/gomobile-bind.sh"
+      - "scripts/install-gomobile.sh"
       - ".github/workflows/emulator.yml"
   pull_request:
   workflow_dispatch:
