@@ -115,7 +115,20 @@ jobs:
         uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
         with:
           dependency-graph: disabled  # avoids classpath artifacts absent from verification-metadata
-          cache-read-only: true  # tag runs reuse main's cache without churning it
+          # The cache is written by runs of main and only read by tags, which setup-gradle does by default. It
+          # used to be read-only always, so no run ever wrote one and every build downloaded everything from
+          # Maven Central, which answers 429 now and then.
+
+      - name: Cache the Go build of the app's native library
+        if: steps.gate.outputs.ready == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          # What gomobile compiles is mostly the libraries (Syncthing, quic-go and what they use), which only a
+          # change in go.mod or go.sum changes. The key says which targets were compiled: a job that builds one
+          # ABI would otherwise save the cache the jobs that build four then restore.
+          path: ~/.cache/go-build
+          key: go-build-android-all-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
+          restore-keys: go-build-android-all-${{ runner.os }}-
 
       - name: Build and sign release APK
         if: steps.gate.outputs.ready == 'true'

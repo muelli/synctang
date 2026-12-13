@@ -91,6 +91,21 @@ jobs:
           sh scripts/install-gomobile.sh
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+        with:
+          dependency-graph: disabled
+
+      - name: Cache the Go build of the app's native library
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          # What gomobile compiles is mostly the libraries (Syncthing, quic-go and what they use), which only a
+          # change in go.mod or go.sum changes. The key says which targets were compiled: a job that builds one
+          # ABI would otherwise save the cache the jobs that build four then restore.
+          path: ~/.cache/go-build
+          key: go-build-android-amd64-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
+          restore-keys: go-build-android-amd64-${{ runner.os }}-
+
       - name: Build the app and the test APK
         # Before the emulator boots, so the build and the emulator do not
         # compete for the runner's CPUs. One ABI, as in ci.yml, and the
@@ -211,6 +226,21 @@ jobs:
         run: |
           sh scripts/install-gomobile.sh
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+        with:
+          dependency-graph: disabled
+
+      - name: Cache the Go build of the app's native library
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          # What gomobile compiles is mostly the libraries (Syncthing, quic-go and what they use), which only a
+          # change in go.mod or go.sum changes. The key says which targets were compiled: a job that builds one
+          # ABI would otherwise save the cache the jobs that build four then restore.
+          path: ~/.cache/go-build
+          key: go-build-android-amd64-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
+          restore-keys: go-build-android-amd64-${{ runner.os }}-
 
       - name: Build the app and the test APK
         # Before the emulator boots, so the build and the emulator do not

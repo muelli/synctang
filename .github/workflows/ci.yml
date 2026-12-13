@@ -157,6 +157,21 @@ jobs:
           sh scripts/install-gomobile.sh
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
         working-directory: .
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+        with:
+          dependency-graph: disabled
+
+      - name: Cache the Go build of the app's native library
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          # What gomobile compiles is mostly the libraries (Syncthing, quic-go and what they use), which only a
+          # change in go.mod or go.sum changes. The key says which targets were compiled: a job that builds one
+          # ABI would otherwise save the cache the jobs that build four then restore.
+          path: ~/.cache/go-build
+          key: go-build-android-amd64-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
+          restore-keys: go-build-android-amd64-${{ runner.os }}-
+
       - name: Build and test
         # Only one ABI: CI is validating that the code compiles and the
         # unit tests pass, not producing a release artifact, and
@@ -493,6 +508,21 @@ jobs:
           sh scripts/install-gomobile.sh
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
         working-directory: .
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+        with:
+          dependency-graph: disabled
+
+      - name: Cache the Go build of the app's native library
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          # What gomobile compiles is mostly the libraries (Syncthing, quic-go and what they use), which only a
+          # change in go.mod or go.sum changes. The key says which targets were compiled: a job that builds one
+          # ABI would otherwise save the cache the jobs that build four then restore.
+          path: ~/.cache/go-build
+          key: go-build-android-all-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
+          restore-keys: go-build-android-all-${{ runner.os }}-
+
       - name: Build the APK
         # Every ABI, unlike the android job above, which builds one for
         # speed because it only needs to know the code compiles. This
