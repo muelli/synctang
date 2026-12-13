@@ -73,12 +73,15 @@ jobs:
             echo "current_code=" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         if: steps.gate.outputs.ready == 'true'
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
-          java-version: '17'
+          # The JDK of f-droid.org's build server, which builds this tag again and compares the result with the
+          # release. A release built with another JDK has a dex file and a baseline profile that differ from theirs
+          # (measured with 17 against 21); the other jobs here build with 21 already.
+          java-version: '21'
 
       - name: Set up Android SDK
         if: steps.gate.outputs.ready == 'true'
