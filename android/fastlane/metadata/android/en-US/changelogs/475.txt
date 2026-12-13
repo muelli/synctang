@@ -1,0 +1,1 @@
+- The app is unchanged. This release is built the same way wherever it is built, so that f-droid.org can rebuild it from source and compare the result.
