@@ -363,14 +363,17 @@ func TestAMachineThatChoosesTheNonceLastCannotFitTheCodeTheKeyHolderShows(t *tes
 		guess := make([]byte, PairHolderNonceLen)
 		fitted := make([]byte, PairNonceLen)
 		found := false
-		for i := 0; i < 3_000_000 && !found; i++ {
-			fitted[0], fitted[1], fitted[2], fitted[3] = byte(i), byte(i>>8), byte(i>>16), byte(attempt)
+		// A code is one of a million, so a search finds one after a million tries on average, and a cap of three
+		// million fails about one search in twenty (e^-3). The cap is there to end a test that can never succeed,
+		// and 50 million misses once in e^-50, which is never. The nonce takes four bytes of counter for that.
+		for i := 0; i < 50_000_000 && !found; i++ {
+			fitted[0], fitted[1], fitted[2], fitted[3], fitted[4] = byte(i), byte(i>>8), byte(i>>16), byte(i>>24), byte(attempt)
 			if PairSAS("ATTACKER-ID", "VICTIM-ID", []byte{4, 9, 9, 9}, fitted, guess) == target {
 				found = true
 			}
 		}
 		if !found {
-			t.Fatal("could not fit a nonce even to the guess; the loop is too short")
+			t.Fatal("could not fit a nonce even to the guess in 50 million tries")
 		}
 		_, victimCode, err := victim.Answer(PairChallenge{Nonce: fitted})
 		if err != nil {
