@@ -53,6 +53,18 @@ repo_root=$link
 PWD=$link
 export PWD
 
+# The same goes for the NDK. Go hashes the path of the C compiler into the build ID of the library, so the same NDK
+# reached through two different paths (the runner's, f-droid.org's, a developer's) made two different libraries,
+# which differed in nothing but the build ID. The NDK is reached through a link at a fixed path too.
+ndk=${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}
+if [ -n "$ndk" ]; then
+	ndk_link=${SYNCTANG_NDK_LINK:-/tmp/synctang-ndk}
+	rm -f -- "$ndk_link"
+	ln -s -- "$(cd -P -- "$ndk" && pwd)" "$ndk_link"
+	ANDROID_NDK_HOME=$ndk_link
+	export ANDROID_NDK_HOME
+fi
+
 # -androidapi 26 matches the app's minSdk. -checklinkname=0 is needed
 # because the Syncthing libraries this transitively pulls in use
 # //go:linkname against standard library internals, which the linker
