@@ -59,6 +59,7 @@ if [ -n "$keyholder" ]; then
 fi
 cat << EOF
 The phone: add the F-Droid repository \`https://$owner.github.io/$name/fdroid/repo\` and install "synctang key holder".
+The signed APK is also attached to this release as \`synctang-${tag#v}.apk\`, a few minutes after this page appears.
 
 Then pair a key holder with the machine: the README and \`docs/usage.md\` show how.
 

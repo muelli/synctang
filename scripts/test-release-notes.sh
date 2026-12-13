@@ -38,6 +38,7 @@ has "the machine is told what to install" "sudo apt install ./synctang-unlocker_
 has "the laptop is told what to install" "sudo apt install ./synctang-keyholder_0.0.389-1_amd64.deb"
 has "the other architecture is named" "arm64"
 has "the phone repository follows the repository's owner and name" "https://muelli.github.io/synctang/fdroid/repo"
+has "the signed APK is said to be attached, by its name" "synctang-389.apk"
 has "the verify section" "### Verify"
 has "the checksum command" "sha256sum --check --ignore-missing SHA256SUMS"
 has "the attestation command names the repository" "gh attestation verify <file> --repo muelli/synctang"
