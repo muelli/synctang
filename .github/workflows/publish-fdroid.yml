@@ -479,6 +479,18 @@ jobs:
       # is what makes a split-view repo (different index for different users)
       # detectable. Verify with:
       #   gh attestation verify <file> --repo ${{ github.repository }}
+      - name: Keep the signed APK for the release
+        # The GitHub release is made by ci, whose release-debs job holds no signing key and finishes a quarter
+        # of an hour after this one. The release-apk workflow takes this file from here and attaches it to the
+        # release, where f-droid.org's reproducibility check finds it at an address that stays.
+        if: steps.gate.outputs.ready == 'true' && github.ref_type == 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: synctang-apk-signed
+          path: ${{ env.SIGNED_APK }}
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Attest published artifacts
         if: steps.gate.outputs.ready == 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

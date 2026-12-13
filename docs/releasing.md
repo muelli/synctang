@@ -37,8 +37,13 @@ from before `scripts/release-notes.sh`; the next tag gets the page that script m
    The text on the release page is made by `scripts/release-notes.sh` from the release note of step 3
    and from the files that are attached (install commands, how to verify, a table of the files); a tag
    with no release note for it stops the job. `./scripts/test-release-notes.sh` tests it.
+   The signed APK is attached afterwards: `publish-fdroid` keeps it as the artifact `synctang-apk-signed`, and
+   when `ci` has finished on the tag, the `release-apk` workflow uploads it to the release as `synctang-N.apk`
+   with a `.sha256` file. That is the address the f-droid.org recipe's `Binaries:` line names. If it did not
+   attach (the publish run failed or was run again later), run the `release-apk` workflow by hand with the tag.
 6. Check what was published: the release has the `.deb` files, their SBOMs, `SHA256SUMS` and a
-   `.sigstore.json` for each, and nothing else (the release job refuses anything else); one file with
+   `.sigstore.json` for each, and nothing else (the release job refuses anything else), and a few minutes after
+   the release the APK `synctang-N.apk` and its `.sha256`; one file with
    `cosign verify-blob` and one with `gh attestation verify` (see below and
    `Publishing the Debian packages`); the F-Droid index lists version `$N` without the
    `-rc` in its file name or version name, and suggests it (`suggestedVersionCode` in `index-v2.json`);

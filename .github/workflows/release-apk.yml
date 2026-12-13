@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Attach the signed APK of a release to its GitHub release.
+#
+# The release is made by the ci workflow (release-debs), which has the packages and no signing key; the APK is
+# built and signed by publish-fdroid, which has the key and no release. This workflow joins them once ci has
+# finished on a tag: it takes the APK publish-fdroid kept and uploads it to the release, so that the file has an
+# address that stays (f-droid.org's "Binaries" check downloads it from there) and does not depend on the GitHub
+# Pages site being rebuilt around it.
+#
+# "workflow_run" and not "release: published", because a release made with the workflow token starts no
+# workflows. By hand, for a release whose APK failed to attach: run this workflow with the tag.
+name: Attach the APK to the release
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release tag, v<versionCode>"
+        required: true
+
+permissions:
+  contents: write  # gh release upload
+  actions: read    # gh run download, from the publish-fdroid run
+
+jobs:
+  attach:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Find the signed APK of the tag
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^v[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a release tag (v<versionCode>)"
+            exit 1
+          fi
+          run_id="$(gh run list --workflow publish-fdroid.yml --branch "$TAG" --status success --json databaseId --jq '.[0].databaseId')"
+          if [ -z "$run_id" ]; then
+            echo "::error title=No signed APK::publish-fdroid has no successful run for $TAG, so there is no APK to attach. Run it for the tag, then run this workflow with the tag."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Download it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh run download "${{ steps.find.outputs.run_id }}" --name synctang-apk-signed --dir apk
+          want="synctang-${{ steps.find.outputs.tag }}.apk"
+          want="${want/synctang-v/synctang-}"
+          ls -l apk
+          if [ ! -f "apk/$want" ] || [ "$(ls apk | wc -l)" -ne 1 ]; then
+            echo "::error::the artifact should hold exactly $want"
+            exit 1
+          fi
+          ( cd apk && sha256sum "$want" | tee "$want.sha256" )
+
+      - name: Attach it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # The release is there: this workflow starts when the ci run that makes it has succeeded.
+          gh release upload "${{ steps.find.outputs.tag }}" apk/* --clobber
+          gh release view "${{ steps.find.outputs.tag }}" --json assets --jq '.assets[].name' | sort
