@@ -40,6 +40,19 @@ export PATH
 
 mkdir -p "$(dirname -- "$out")"
 
+# gobind builds the app's Go code in a module of its own, with a "replace" that names the directory of this
+# repository, and Go writes that directory into the build information of the library. Two checkouts in two places
+# then make two different libraries from the same source, and a build that cannot be made again somewhere else
+# cannot be checked by anyone else (f-droid.org builds in a directory of its own and compares the result with the
+# release). So the bind runs from a path that is the same everywhere, a link to this checkout.
+link=${SYNCTANG_BUILD_LINK:-/tmp/synctang-gomobile-src}
+rm -f -- "$link"
+ln -s -- "$repo_root" "$link"
+repo_root=$link
+# The shell keeps the path it was given in PWD; the Go tools read it from there, so it is passed on.
+PWD=$link
+export PWD
+
 # -androidapi 26 matches the app's minSdk. -checklinkname=0 is needed
 # because the Syncthing libraries this transitively pulls in use
 # //go:linkname against standard library internals, which the linker
