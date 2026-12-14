@@ -47,14 +47,19 @@ export PATH="$(go env GOPATH)/bin:$PATH"
 # Maven Central answers 429 to shared runners now and then; a try later is enough.
 built=""
 for attempt in 1 2 3; do
-	if (cd "$build/android" && ./gradlew assembleRelease --stacktrace); then
+	if (cd "$build/android" && ./gradlew assembleRelease --stacktrace) 2>&1 | tee "$work/gradle.log"; then
 		built=yes
 		break
 	fi
 	echo "the build failed (try $attempt of 3)" >&2
 	if [ "$attempt" -lt 3 ]; then sleep $((attempt * 90)); fi
 done
-[ -n "$built" ] || { echo "verify-reproducible: the build failed three times" >&2; exit 1; }
+if [ -z "$built" ]; then
+	# Said in lines the workflow turns into its annotation, since a job log needs a login to read.
+	echo "verify-reproducible: the build failed three times; the last error lines of Gradle:" >&2
+	grep -E 'What went wrong|Could not|^e: |error:|Execution failed|not found|No such' -A2 "$work/gradle.log" | head -12 | sed 's/^/verify-reproducible: | /' >&2 || true
+	exit 1
+fi
 cp "$build/android/app/build/outputs/apk/release/app-release-unsigned.apk" "$work/rebuilt.apk"
 
 echo "== the comparison"
