@@ -43,7 +43,8 @@ fi
 
 echo "== the build"
 sh "$build/scripts/install-gomobile.sh"
-export PATH="$(go env GOPATH)/bin:$PATH"
+gopath=$(go env GOPATH)
+export PATH="$gopath/bin:$PATH"
 # Maven Central answers 429 to shared runners now and then; a try later is enough.
 built=""
 for attempt in 1 2 3; do

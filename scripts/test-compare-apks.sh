@@ -28,21 +28,39 @@ make changed_library classes.dex=one lib/x86_64/libgojni.so=other
 make extra_file classes.dex=one lib/x86_64/libgojni.so=native assets/more=x
 make missing_file classes.dex=one
 
-out=$("$here/compare-apks.py" "$dir/released.apk" "$dir/signed_differently.apk") && ok "other signature files and no manifest are the same APK" || bad "a different signature made a different APK: $out"
-grep -q 'IDENTICAL: all 2 entries' <<< "$out" && ok "it says how many entries it compared" || bad "no count: $out"
+# expect NAME OUT PATTERN: the output says PATTERN.
+expect() {
+	if grep -q -- "$3" <<< "$2"; then ok "$1"; else bad "$1 (got: $2)"; fi
+}
 
-if out=$("$here/compare-apks.py" "$dir/released.apk" "$dir/changed_library.apk"); then bad "a changed library went through"; else
-	grep -q 'DIFFERENT: lib/x86_64/libgojni.so' <<< "$out" && ok "a changed file is named" || bad "the changed file is not named: $out"
+if out=$("$here/compare-apks.py" "$dir/released.apk" "$dir/signed_differently.apk"); then
+	ok "other signature files and no manifest are the same APK"
+else
+	bad "a different signature made a different APK: $out"
 fi
-if out=$("$here/compare-apks.py" "$dir/released.apk" "$dir/extra_file.apk"); then bad "an extra file went through"; else
-	grep -q 'only in the rebuild: assets/more' <<< "$out" && ok "a file only the rebuild has is named" || bad "extra file not named: $out"
+expect "it says how many entries it compared" "$out" 'IDENTICAL: all 2 entries'
+
+if out=$("$here/compare-apks.py" "$dir/released.apk" "$dir/changed_library.apk"); then
+	bad "a changed library went through"
+else
+	expect "a changed file is named" "$out" 'DIFFERENT: lib/x86_64/libgojni.so'
 fi
-if out=$("$here/compare-apks.py" "$dir/released.apk" "$dir/missing_file.apk"); then bad "a missing file went through"; else
-	grep -q 'only in the released APK: lib/x86_64/libgojni.so' <<< "$out" && ok "a file only the release has is named" || bad "missing file not named: $out"
+if out=$("$here/compare-apks.py" "$dir/released.apk" "$dir/extra_file.apk"); then
+	bad "an extra file went through"
+else
+	expect "a file only the rebuild has is named" "$out" 'only in the rebuild: assets/more'
+fi
+if out=$("$here/compare-apks.py" "$dir/released.apk" "$dir/missing_file.apk"); then
+	bad "a missing file went through"
+else
+	expect "a file only the release has is named" "$out" 'only in the released APK: lib/x86_64/libgojni.so'
 fi
 : > "$dir/not-a-zip.apk"
-"$here/compare-apks.py" "$dir/released.apk" "$dir/not-a-zip.apk" > /dev/null 2>&1 && bad "a file that is not an APK went through" || {
-	status=$?
-	[ "$status" -eq 2 ] && ok "a file that is not an APK is refused with status 2" || bad "status $status for a file that is not an APK"
-}
+status=0
+"$here/compare-apks.py" "$dir/released.apk" "$dir/not-a-zip.apk" > /dev/null 2>&1 || status=$?
+if [ "$status" -eq 2 ]; then
+	ok "a file that is not an APK is refused with status 2"
+else
+	bad "status $status for a file that is not an APK"
+fi
 [ "$failed" -eq 0 ]
