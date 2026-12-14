@@ -65,6 +65,10 @@ if [ -n "$ndk" ]; then
 	export ANDROID_NDK_HOME
 fi
 
+# The Go build ID is a hash of everything that went into the build, the environment included, and it is written into
+# the library (twice: as a Go note, and in the GNU build ID that is made from the content). Two builds of the same
+# source on two machines then differ in those 79 bytes and in no other, which is enough for f-droid.org to refuse
+# the release. "-buildid=" leaves it empty; the code of the library is the same either way.
 # -androidapi 26 matches the app's minSdk. -checklinkname=0 is needed
 # because the Syncthing libraries this transitively pulls in use
 # //go:linkname against standard library internals, which the linker
@@ -74,6 +78,6 @@ exec "$gomobile" bind \
 	-target="$target" \
 	-androidapi 26 \
 	-trimpath \
-	-ldflags="-s -w -checklinkname=0" \
+	-ldflags="-s -w -buildid= -checklinkname=0" \
 	-o "$out" \
 	github.com/muelli/synctang/mobile
