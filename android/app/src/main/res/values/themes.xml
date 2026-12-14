@@ -2,19 +2,16 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <resources>
     <!--
-        The window itself has to agree with what Compose draws inside
-        it, or the moment between the window appearing and the first
-        composed frame shows as a flash of the wrong colour. This is
-        Material 3's baseline dark surface, which is what
-        darkColorScheme() uses for the background.
+        The window is the device's own Material You theme, light or dark as the system is, so that the moment before
+        the first composed frame is the colour Compose then draws (its dynamic scheme is built from the same system
+        colours). The bars are drawn by enableEdgeToEdge(), transparent, with icons that suit the colour behind.
     -->
-    <color name="window_background">#FF1C1B1F</color>
     <color name="icon_background">#FF1C1B1F</color>
+    <!-- The home screen widget's card, which is dark whatever the system is: its text is light. -->
+    <color name="window_background">#FF1C1B1F</color>
 
-    <style name="Theme.Synctang" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/window_background</item>
-        <item name="android:statusBarColor">@color/window_background</item>
-        <item name="android:navigationBarColor">@color/window_background</item>
-        <item name="android:windowLightStatusBar">false</item>
+    <style name="Theme.Synctang" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
     </style>
 </resources>

@@ -8,6 +8,7 @@ import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
 import android.view.Menu
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModelProvider
 import com.github.muelli.synctang.ui.ShortcutRegistry
@@ -37,6 +38,9 @@ class MainActivity : FragmentActivity() {
     private lateinit var gate: BiometricGate
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Drawn behind the status and navigation bars, as every app is on a current Android; the Scaffold pads
+        // what is in it by the bars, and the keyboard is dealt with in ScreenColumn.
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // The gate is an interface, so test mode swaps it rather than
         // threading a flag through the unlock flow: there is then no

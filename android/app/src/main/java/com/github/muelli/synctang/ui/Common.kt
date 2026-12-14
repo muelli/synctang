@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -26,7 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -59,9 +63,15 @@ internal object Spacing {
 
 internal fun Machine.label(): String = name.ifBlank { deviceId }
 
+/**
+ * The colours of the person's own phone (Material You: taken from the wallpaper), light or dark as the system is.
+ * minSdk is 31, which is where dynamic colour starts, so there is no other scheme to fall back to.
+ */
 @Composable
 internal fun SynctangTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = darkColorScheme()) {
+    val context = LocalContext.current
+    val scheme = if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    MaterialTheme(colorScheme = scheme) {
         Surface(modifier = Modifier.fillMaxSize(), content = content)
     }
 }
@@ -72,6 +82,8 @@ internal fun ScreenColumn(modifier: Modifier = Modifier, content: @Composable Co
     Column(
         modifier = modifier
             .fillMaxSize()
+            // Edge to edge, the window does not shrink for the keyboard: the column does.
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(Spacing.screen),
         verticalArrangement = Arrangement.spacedBy(Spacing.between),
