@@ -113,6 +113,21 @@ that is tagged.
 Until the secrets exist the publish workflow skips itself with a warning
 rather than failing, so it is harmless to merge before step 1.
 
+### Checking that a release rebuilds the same
+
+f-droid.org builds a tagged commit again, in a directory of its own, and publishes our APK only if the rebuild has
+the same files as the release. Two things used to make a rebuild differ: the directory of the source and the path
+of the NDK, which Go writes into the native library (`scripts/gomobile-bind.sh` now reaches both through links at
+fixed paths), and the JDK (the release is built with 21, as f-droid.org does).
+
+`scripts/verify-reproducible.sh vN` does what f-droid.org does: it downloads the release APK, builds the tag in a
+new directory and compares the two with `scripts/compare-apks.py`, which leaves out the signature and compares every
+other file by size and CRC. The `verify-reproducible` workflow runs it for the latest release once the APK has been
+attached, and every Monday, so that a runner image, an NDK, a Go release or a dependency that changed under a build is
+found within a week. Run by hand: "Run workflow" with a tag, or the script, with JDK 21, Go 1.26.0, the Android SDK
+and the NDK set up. A release made before these fixes (v475 and earlier) does not rebuild the same; the first that does
+is the one the f-droid.org recipe names.
+
 ### Verifying a release
 
 The published APK and the repository index (`entry.jar`) are recorded as

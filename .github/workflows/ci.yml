@@ -83,6 +83,7 @@ jobs:
       - run: ./scripts/test-casts.sh
       - run: ./scripts/test-ci-fuzz.sh
       - run: ./scripts/test-release-notes.sh
+      - run: ./scripts/test-compare-apks.sh
       - run: ./scripts/emulator-vm/test-idle-shutdown.sh
       - run: SKIP_REAL_AWS_CHECK=1 ./scripts/emulator-vm/test-emu-ctl.sh
 

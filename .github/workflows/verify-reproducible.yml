@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Build the latest release again, somewhere else, and compare the result with the release.
+#
+# f-droid.org does the same with a tagged commit: it builds it in a directory of its own and publishes the
+# developer's APK only if the rebuild has the same files. A release that cannot be rebuilt the same would be found
+# out when it is submitted, or worse, when f-droid.org stops publishing it. So it is found out here: after every
+# release (when the release-apk workflow has attached the APK), and every Monday, which is what catches a runner
+# image, an NDK, a Go release or a dependency that changed under a build that was fine when it was made.
+#
+# "ci-verify-*" is a branch to try a change to this workflow on without touching main, as with the emulator workflow.
+name: Verify the release builds again
+
+on:
+  workflow_run:
+    workflows: ["Attach the APK to the release"]
+    types: [completed]
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release tag, v<versionCode> (default: the latest release)"
+        required: false
+  push:
+    branches:
+      - "ci-verify-*"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: "1.26.0"
+
+      - name: Install the NDK in a place of its own
+        # The runner's own NDK is at one path and a build server's at another, and the path used to end up in the
+        # library: a rebuild with the NDK somewhere else is what this has to be.
+        run: |
+          set -euo pipefail
+          SDKMANAGER=$(command -v sdkmanager || find "$ANDROID_HOME" -type f -name sdkmanager 2>/dev/null | head -1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found under ANDROID_HOME ($ANDROID_HOME)"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/other-sdk"
+          yes | "$SDKMANAGER" --sdk_root="$RUNNER_TEMP/other-sdk" "ndk;27.2.12479018" > /dev/null
+          echo "ANDROID_NDK_HOME=$RUNNER_TEMP/other-sdk/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+        with:
+          dependency-graph: disabled
+
+      - name: Build the release again and compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${TAG:-$(gh release view --json tagName --jq .tagName)}"
+          echo "::notice title=Verifying::$tag"
+          status=0
+          ./scripts/verify-reproducible.sh "$tag" 2>&1 | tee "$RUNNER_TEMP/verify.log" || status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=$tag does not rebuild the same::$(grep -E 'DIFFERENT|only in|NOT IDENTICAL|verify-reproducible' "$RUNNER_TEMP/verify.log" | head -8 | tr '\n' '|')"
+            exit "$status"
+          fi
+          echo "::notice title=$tag rebuilds the same::$(tail -1 "$RUNNER_TEMP/verify.log")"
