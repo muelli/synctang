@@ -57,7 +57,8 @@ jobs:
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/other-sdk"
-          yes | "$SDKMANAGER" --sdk_root="$RUNNER_TEMP/other-sdk" "ndk;27.2.12479018" > /dev/null
+          # Not "yes |": when sdkmanager is done, yes is killed by SIGPIPE, and with pipefail that is a failure.
+          printf 'y\n%.0s' {1..50} | "$SDKMANAGER" --sdk_root="$RUNNER_TEMP/other-sdk" "ndk;27.2.12479018" > /dev/null
           echo "ANDROID_NDK_HOME=$RUNNER_TEMP/other-sdk/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - name: Set up Gradle
