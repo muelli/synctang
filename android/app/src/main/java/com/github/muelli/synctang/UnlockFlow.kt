@@ -448,7 +448,9 @@ class UnlockFlow(
     private var nudgeTarget: String? = null
     @Volatile private var appForeground = true
 
-    private val _state = LoggedState(UnlockUiState.Working(Machine("", "")))
+    // With a start time: a Progress without one reads as "no time at all has passed" from 1970, and the first
+    // moments of the app showed the time since then in seconds.
+    private val _state = LoggedState(UnlockUiState.Working(Machine("", ""), Progress(startedAtMillis = clock())))
 
     /** The app has left the foreground: stop asking about the machine until it is back. */
     fun movedToBackground() {

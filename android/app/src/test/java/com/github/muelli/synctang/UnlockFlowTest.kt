@@ -2033,6 +2033,16 @@ class UnlockFlowTest {
         assertTrue(sessions.isEmpty())
     }
 
+    /** Without a start time the busy screen counted from 1970: "1797232767 s" showed in the first moments. */
+    @Test
+    fun theFirstMomentsOfTheAppHaveAStartTimeAndNotTheYear1970() {
+        val before = System.currentTimeMillis()
+        val first = newFlow().state.value
+        assertTrue("the first state is $first", first is UnlockUiState.Working)
+        val started = (first as UnlockUiState.Working).progress.startedAtMillis
+        assertTrue("started at $started", started in before..(System.currentTimeMillis() + 1_000))
+    }
+
     @Test
     fun anUnlockAskedForWhileAnotherIsUnderWayDoesNotStartASecondOrWaitForTheEndOfTheFirst() {
         store.saved = machineA
