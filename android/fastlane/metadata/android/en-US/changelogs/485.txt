@@ -1,0 +1,4 @@
+- The app uses your phone's own colours (Material You) and follows the system's light and dark setting.
+- It is drawn edge to edge, behind the status and navigation bars, and supports the predictive back gesture.
+- The first moments after start no longer show a counter of billions of seconds.
+- The build is the same wherever it is made, so that f-droid.org can rebuild it and compare.
