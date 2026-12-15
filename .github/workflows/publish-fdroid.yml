@@ -173,14 +173,22 @@ jobs:
             APK_NAME="synctang-$CODE-rc.apk"
           fi
           UNSIGNED="android/app/build/outputs/apk/release/app-release-unsigned.apk"
-          ALIGNED="$RUNNER_TEMP/synctang-$CODE-aligned.apk"
           SIGNED="$RUNNER_TEMP/$APK_NAME"
-          "$BUILD_TOOLS/zipalign" -f 4 "$UNSIGNED" "$ALIGNED"
+          # What Gradle made is signed as it is. f-droid.org takes its own build of the tag, copies our signature
+          # onto it (apksigcopier) and checks the signature over the whole file, so the release has to be that
+          # build and the signature, byte for byte: a zipalign of ours (the newest the runner has, which pads
+          # entries differently from Gradle's) or a v1 signature (more files, with the time of signing in them)
+          # made the check fail on v485 although every file in it was the same. minSdk is 31, which needs neither.
+          "$BUILD_TOOLS/zipalign" -c 4 "$UNSIGNED"
           "$BUILD_TOOLS/apksigner" sign \
             --ks "$RUNNER_TEMP/app.p12" \
             --ks-pass env:APP_PASS \
             --ks-key-alias app \
-            --out "$SIGNED" "$ALIGNED"
+            --v1-signing-enabled false \
+            --out "$SIGNED" "$UNSIGNED"
+          # f-droid.org's check, here: the signature of the release put on the unsigned build must verify.
+          pip install --quiet apksigcopier
+          PATH="$BUILD_TOOLS:$PATH" apksigcopier compare "$SIGNED" --unsigned "$UNSIGNED"
           # The version name inside the signed file is what the F-Droid client shows: "N" for a
           # release, "N-rc" for anything else. Checked here, not assumed.
           if [ "${{ github.ref_type }}" == "tag" ]; then WANT_NAME="$CODE"; else WANT_NAME="$CODE-rc"; fi

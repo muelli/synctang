@@ -65,3 +65,14 @@ cp "$build/android/app/build/outputs/apk/release/app-release-unsigned.apk" "$wor
 
 echo "== the comparison"
 python3 "$here/compare-apks.py" "$work/released.apk" "$work/rebuilt.apk"
+
+# The entries being the same is not enough: f-droid.org copies the release's signature onto its own build and checks it
+# over the whole file, so the zip itself (padding, order, compressed bytes) has to be the same too. This is that check,
+# when apksigcopier and apksigner are there (pip install apksigcopier; apksigner is in the Android build-tools).
+if command -v apksigcopier > /dev/null && command -v apksigner > /dev/null; then
+	echo "== f-droid.org's check (apksigcopier)"
+	apksigcopier compare "$work/released.apk" --unsigned "$work/rebuilt.apk"
+	echo "the signature of the release verifies on the rebuild"
+else
+	echo "verify-reproducible: apksigcopier or apksigner is not installed, so f-droid.org's own check was not made" >&2
+fi

@@ -61,6 +61,13 @@ jobs:
           printf 'y\n%.0s' {1..50} | "$SDKMANAGER" --sdk_root="$RUNNER_TEMP/other-sdk" "ndk;27.2.12479018" > /dev/null
           echo "ANDROID_NDK_HOME=$RUNNER_TEMP/other-sdk/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
+      - name: Tools for f-droid.org's own check
+        run: |
+          set -euo pipefail
+          pip install --quiet apksigcopier
+          # apksigcopier calls apksigner, which the runner has in its newest build-tools.
+          echo "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)" >> "$GITHUB_PATH"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
         with:
