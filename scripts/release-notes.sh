@@ -6,7 +6,7 @@
 #   scripts/release-notes.sh <tag> <owner/repo> <changelog file> <release directory>
 #
 # The changelog file is the phone app's release note for this version
-# (android/fastlane/metadata/android/en-US/changelogs/<versionCode>.txt): what a person using the
+# (fastlane/metadata/android/en-US/changelogs/<versionCode>.txt): what a person using the
 # app will notice. The directory is the one the release is made from, so that the list of files is
 # the list of files that are attached. Missing or empty changelog stops the release: the release
 # process (docs/releasing.md) says to write it first, and a release without it is a mistake.

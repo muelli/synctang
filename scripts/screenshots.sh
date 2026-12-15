@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Make the F-Droid listing screenshots, into
-# android/fastlane/metadata/android/en-US/images/phoneScreenshots/.
+# fastlane/metadata/android/en-US/images/phoneScreenshots/.
 #
 #   scripts/screenshots.sh
 #
@@ -22,7 +22,7 @@ set -euo pipefail
 ADB="$ANDROID_HOME/platform-tools/adb"
 AVD="${AVD:-shots}"
 APPID=com.github.muelli.synctang.debug
-OUT="android/fastlane/metadata/android/en-US/images/phoneScreenshots"
+OUT="fastlane/metadata/android/en-US/images/phoneScreenshots"
 SYSTEM_IMAGE="${SYSTEM_IMAGE:-system-images;android-34;google_apis;x86_64}"
 
 # Every adb command below, installs and all, goes to this emulator and to nothing else.

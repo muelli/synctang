@@ -313,7 +313,7 @@ jobs:
           # Feed the app's fastlane metadata (name, descriptions, icon) into the
           # repo so the F-Droid client shows a proper listing instead of stubs.
           APPID="com.github.muelli.synctang"
-          FASTLANE="android/fastlane/metadata/android/en-US"
+          FASTLANE="fastlane/metadata/android/en-US"
           mkdir -p "site/fdroid/metadata/$APPID/en-US/images"
           cp "$FASTLANE/title.txt"             "site/fdroid/metadata/$APPID/en-US/title.txt"
           cp "$FASTLANE/short_description.txt" "site/fdroid/metadata/$APPID/en-US/short_description.txt"

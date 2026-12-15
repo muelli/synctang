@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 SRC=android/artwork/icon.svg
-OUT=android/fastlane/metadata/android/en-US/images/icon.png
+OUT=fastlane/metadata/android/en-US/images/icon.png
 
 command -v rsvg-convert >/dev/null || { echo "rsvg-convert not found (install librsvg2-bin)"; exit 1; }
 rsvg-convert -w 512 -h 512 "$SRC" -o "$OUT"

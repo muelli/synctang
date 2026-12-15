@@ -20,7 +20,7 @@ from before `scripts/release-notes.sh`; the next tag gets the page that script m
 
        N=$(( $(git rev-list --count HEAD) + 1 ))
 
-3. Write `android/fastlane/metadata/android/en-US/changelogs/$N.txt`: what a person using the
+3. Write `fastlane/metadata/android/en-US/changelogs/$N.txt`: what a person using the
    app will notice, in plain words, and short (the Fastlane format allows 500 characters).
    Commit it with nothing else, so that the count is `$N` after the commit, and check it:
    `git rev-list --count HEAD` must print `$N`.
@@ -74,7 +74,7 @@ site directory and refuses to publish if anything that looks like private
 key material is still there.
 
 The version code is the commit count, so the changelog file under
-`android/fastlane/metadata/android/en-US/changelogs/` has to be named
+`fastlane/metadata/android/en-US/changelogs/` has to be named
 after the code that will actually be published; it drifts by one with
 every push, which is why release notes are best finalised in the commit
 that is tagged.
