@@ -1,0 +1,4 @@
+- First version on F-Droid: approve the unlock of an encrypted Linux machine with your fingerprint. The disk passphrase never reaches the phone.
+- Pair by scanning a QR code and comparing a six-digit code; manage several machines.
+- Unlock from the app, a home screen widget or a launcher shortcut.
+- Follows the system's light and dark theme and Material You colours; works in desktop mode.
