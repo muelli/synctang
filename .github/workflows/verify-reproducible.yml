@@ -65,8 +65,8 @@ jobs:
         run: |
           set -euo pipefail
           pip install --quiet apksigcopier
-          # apksigcopier calls apksigner, which the runner has in its newest build-tools.
-          echo "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)" >> "$GITHUB_PATH"
+          # apksigcopier calls apksigner: the version Gradle and f-droid.org use for this app (see publish-fdroid.yml).
+          echo "$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_PATH"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0

@@ -164,7 +164,14 @@ jobs:
           APP_PASS="$(SEED="$APP_SIGNING_SEED" scripts/derive-signing-key.py app "$RUNNER_TEMP/app.p12")"
           echo "::add-mask::$APP_PASS"
           export APP_PASS
-          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          # Not the newest the runner has: apksigner 37.0.0 realigns the entries of the APK while it signs (557 of 569
+          # entries moved), so the signature no longer fits the build f-droid.org makes, and apksigner 34.0.0 leaves
+          # them where Gradle put them. 34.0.0 is the version Gradle uses for this app and the one f-droid.org installs.
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          if [ ! -x "$BUILD_TOOLS/apksigner" ]; then
+            echo "::error::build-tools 34.0.0 are not installed on this runner"
+            exit 1
+          fi
           echo "::notice title=Tools::build-tools $(basename "$BUILD_TOOLS") of $(ls "$ANDROID_HOME"/build-tools | tr '\n' ' '); $(java -version 2>&1 | head -1); $(python3 --version)"
           CODE="${{ steps.version.outputs.code }}"
           if [ "${{ github.ref_type }}" == "tag" ]; then
