@@ -146,7 +146,16 @@ android {
 // what a release must ship.
 val goMobileAar = layout.projectDirectory.file("libs/synctang.aar")
 
+// -Psynctang.goMobilePrebuilt=true says that libs/synctang.aar was already made (scripts/gomobile-bind.sh), and
+// that this build is not to make it. f-droid.org builds the Go toolchain from source in the recipe and makes the
+// library there, where the toolchain is on the path; Gradle, which runs in another process, does not see it.
+val goMobilePrebuilt = (findProperty("synctang.goMobilePrebuilt") as String?)?.toBoolean() ?: false
+if (goMobilePrebuilt && !goMobileAar.asFile.exists()) {
+    throw GradleException("-Psynctang.goMobilePrebuilt=true, but ${goMobileAar.asFile} does not exist: run scripts/gomobile-bind.sh first")
+}
+
 tasks.register<Exec>("buildGoMobile") {
+    onlyIf { !goMobilePrebuilt }
     val repoRoot = rootProject.projectDir.parentFile
     val target = (findProperty("synctang.goMobileTarget") as String?) ?: "android"
 
