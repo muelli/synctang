@@ -1,70 +1,83 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Ready-to-submit metadata for the official F-Droid catalogue.
+# The recipe for the official F-Droid catalogue: metadata/<appid>.yml in
+# https://gitlab.com/fdroid/fdroiddata. It is NOT read by F-Droid from this
+# repository; copy it to a fork of fdroiddata, without these comments.
 #
-# Copy this file to metadata/com.github.muelli.synctang.yml in a fork of
-# https://gitlab.com/fdroid/fdroiddata and open a merge request (see
-# docs/FDROIDDATA.md for the exact steps). It is NOT read from this repo by
-# F-Droid. Strip these leading comments when submitting.
+# Before every submission or update, run scripts/fdroid-build-check.sh: it
+# runs the pipeline's own `fdroid build` job on this file. After each release
+# set commit, versionName, versionCode, CurrentVersion and CurrentVersionCode
+# to the tag's commit and number (docs/releasing.md).
 #
-# Reproducible-publishing setup: Binaries + AllowedAPKSigningKeys make
-# F-Droid build from source, verify the result matches the developer-signed
-# APK from the GitHub release, and publish the developer-signed APK.
+# Binaries + AllowedAPKSigningKeys make F-Droid build from source, compare the
+# result with the developer-signed APK of the GitHub release, and publish that
+# APK. AllowedAPKSigningKeys is the SHA-256 of signing/app-cert.pem:
+#   keytool -printcert -file signing/app-cert.pem | awk -F': ' '/SHA256:/{gsub(/:/,"",$2);print tolower($2)}'
+# The self-hosted repository (publish-fdroid.yml) reads this file too, but only
+# for the listing and CurrentVersionCode.
 
 Categories:
   - Security
   - System
 License: AGPL-3.0-or-later
 AuthorName: Tobias Mueller
+WebSite: https://muelli.github.io/synctang/
 SourceCode: https://github.com/muelli/synctang
 IssueTracker: https://github.com/muelli/synctang/issues
 Changelog: https://github.com/muelli/synctang/releases
-WebSite: https://muelli.github.io/synctang/
 
 AutoName: synctang
 
 RepoType: git
 Repo: https://github.com/muelli/synctang.git
 Binaries: https://github.com/muelli/synctang/releases/download/v%c/synctang-%c.apk
-# SHA-256 of signing/app-cert.pem, the certificate every release is signed
-# with. Recompute with:
-#   keytool -printcert -file signing/app-cert.pem | awk -F': ' '/SHA256:/{gsub(/:/,"",$2);print tolower($2)}'
-# A wrong digest here tells F-Droid to reject every APK we sign.
-AllowedAPKSigningKeys: 7e3886447f38511be5bbd7f890f4a1cafec8f63cb40baafd20c0e8cd7cccaeb5
 
 Builds:
-  - versionName: '0'
-    versionCode: 0
-    commit: v0
+  - versionName: '493'
+    versionCode: 493
+    commit: 744f8d70f40bb52c11718c63c1ee43d0c855bb8b
     subdir: android/app
-    gradle:
-      - yes
-    ndk: 27.2.12479018
     sudo:
       - apt-get update
-      - apt-get install -y golang-go
-    prebuild: |
-      go install golang.org/x/mobile/cmd/gomobile@latest && \
-      go install golang.org/x/mobile/cmd/gobind@latest
+      - apt-get install -y gcc libc-dev make
+      - apt-get install -y -t trixie-backports golang-go
+    gradle:
+      - yes
+    srclibs:
+      - go@go1.26.0
+    build:
+      - pushd $$go$$/src
+      - GOROOT_BOOTSTRAP="$(go env GOROOT)" ./make.bash
+      - popd
+      - export PATH="$$go$$/bin:$PATH"
+      - export GOTOOLCHAIN=local
+      - export ANDROID_NDK_HOME=$$NDK$$
+      - sdkmanager 'platforms;android-34'
+      - go version
+      - sh ../../scripts/install-gomobile.sh
+      - export PATH="$(go env GOPATH)/bin:$PATH"
+      - sh ../../scripts/gomobile-bind.sh $PWD/libs/synctang.aar
+    ndk: 27.2.12479018
+    gradleprops:
+      - synctang.goMobilePrebuilt=true
+
+AllowedAPKSigningKeys: 7e3886447f38511be5bbd7f890f4a1cafec8f63cb40baafd20c0e8cd7cccaeb5
 
 MaintainerNotes: |-
-  The Android app links a gomobile .aar built from this repository's own Go
-  packages (mobile/ and mrcore/), so the build needs a Go toolchain and
-  gomobile as well as the NDK; scripts/gomobile-bind.sh holds the exact
-  flags, and the same script is used by local builds and by CI so they
-  cannot drift.
+  The Android app links a gomobile .aar built from this repository's Go
+  packages (mobile/, mrcore/). The build creates it in build: with Go 1.26.0
+  built from the upstream tag (srclibs go@go1.26.0, bootstrapped by Debian's
+  golang-go), because the Go version is part of the library and the release
+  is built with that exact version; scripts/gomobile-bind.sh holds the flags
+  and is the script CI uses. Gradle then skips its own bind step
+  (synctang.goMobilePrebuilt).
 
-  The Gradle project lives in android/, not at the repository root.
+  The Gradle project is android/app; fastlane/ is in the repository root.
+  versionName and versionCode are the same integer (the commit count), tags
+  are v<versionCode>; checkupdates reads it from the tag name.
 
-  versionName and versionCode are the same single integer, the commit count;
-  release tags are v<versionCode>. A shallow clone therefore builds the
-  wrong version, which is why the workflows fetch full history.
-
-  The versionCode and commit in Builds above are placeholders: fill them in
-  from the first tagged release before submitting.
-
-AutoUpdateMode: Version v%c
+AutoUpdateMode: Version
 UpdateCheckMode: Tags
-# PLACEHOLDER: set from the first tagged release.
-CurrentVersion: '0'
-CurrentVersionCode: 0
+UpdateCheckData: '|^v(\d+)$||^v(\d+)$'
+CurrentVersion: '493'
+CurrentVersionCode: 493

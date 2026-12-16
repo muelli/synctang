@@ -128,6 +128,19 @@ found within a week. Run by hand: "Run workflow" with a tag, or the script, with
 and the NDK set up. A release made before these fixes (v475 and earlier) does not rebuild the same; the first that does
 is the one the f-droid.org recipe names.
 
+### Checking the f-droid.org build before the merge request
+
+`scripts/fdroid-build-check.sh` runs what the fdroiddata merge request pipeline runs for the recipe
+`fdroid/com.github.muelli.synctang.yml`: the script of that pipeline's own `fdroid build` job (read from fdroiddata's
+current `.gitlab-ci.yml`, not copied) in the buildserver image it uses, under podman or docker. It builds the recipe's
+commit, Go toolchain included, and compares the result with the APK on the GitHub release, so a recipe step that the
+buildserver cannot run, or a signature that does not copy onto its build, fails on this machine instead of in the
+pipeline. It needs the network, about 15 GB of disk and a quarter of an hour. Run it after every change to the recipe
+and after each release, once the tag and the release APK exist, with `commit`, `versionName`, `versionCode`,
+`CurrentVersion` and `CurrentVersionCode` of the recipe set to that release; only then push the metadata to the fork of
+fdroiddata. The merge request's other jobs (`lint`, `rewritemeta`, schema validation, `checkupdates`) are quick; the
+checklist of what they reject is in the fdroid-app skill's `submission-preflight.md`.
+
 ### Verifying a release
 
 The published APK and the repository index (`entry.jar`) are recorded as
