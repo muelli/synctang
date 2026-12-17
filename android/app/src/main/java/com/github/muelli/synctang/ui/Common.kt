@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
@@ -126,19 +125,21 @@ internal fun ScreenColumn(
     maxWidth: Dp = ContentMaxWidth,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // The column is centred and capped, but the scrolling area is the whole window: a mouse wheel or a
+    // The scrolling area is the whole window, and the column in it is capped and centred: a mouse wheel or a
     // two-finger scroll beside the column still scrolls it.
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            // Edge to edge, the window does not shrink for the keyboard: the area does.
+            .imePadding()
+            .verticalScroll(rememberScrollState()),
+        contentAlignment = Alignment.TopCenter,
+    ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                // Edge to edge, the window does not shrink for the keyboard: the column does.
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(Spacing.screen)
                 .widthIn(max = maxWidth)
-                .wrapContentWidth(Alignment.CenterHorizontally)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .padding(Spacing.screen),
             verticalArrangement = Arrangement.spacedBy(Spacing.between),
             content = content,
         )

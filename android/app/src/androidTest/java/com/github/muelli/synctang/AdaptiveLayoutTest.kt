@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
@@ -116,7 +117,8 @@ class AdaptiveLayoutTest {
     fun longPressOnAMachineOffersTheSameActions() {
         show(DpSize(400.dp, 800.dp), ListMaxWidth) { machines() }
         val forgets = rule.onAllNodesWithText("Forget this machine").fetchSemanticsNodes().size
-        card(two).performTouchInput { longClick() }
+        // In the card's padding, where there is no button or chip to take the press.
+        card(two).performTouchInput { longClick(Offset(8f, 8f)) }
         rule.onAllNodesWithText("Forget this machine").assertCountEquals(forgets + 1)
     }
 }
