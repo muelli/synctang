@@ -1,0 +1,4 @@
+- New look in Material 3 Expressive, with larger buttons and a wavy progress indicator while it connects.
+- Tablets, foldables and desktop windows: the content stays in a readable column, and several machines are shown as cards in two columns.
+- Right-click or long-press a machine for Unlock, Check again and Forget.
+- A smaller app: the release is now shrunk with R8.
