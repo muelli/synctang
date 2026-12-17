@@ -155,6 +155,22 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
           ./scripts/ci-release-smoke.sh
 
+      - name: Name the failed tests
+        # An annotation on the run says which tests failed and why, so that the cause is on the run's page and
+        # does not have to be dug out of the artifact below.
+        if: failure()
+        working-directory: .
+        run: |
+          python3 -I - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for f in glob.glob("android/app/build/outputs/androidTest-results/**/TEST-*.xml", recursive=True):
+              for case in ET.parse(f).getroot().iter("testcase"):
+                  for bad in list(case.findall("failure")) + list(case.findall("error")):
+                      text = (bad.get("message") or bad.text or "").strip().splitlines()
+                      first = " | ".join(text[:6]).replace("%", "%25")
+                      print(f"::error title={case.get('classname')}.{case.get('name')}::{first[:900]}")
+          PY
+
       - name: Collect logs
         if: always()
         timeout-minutes: 5
