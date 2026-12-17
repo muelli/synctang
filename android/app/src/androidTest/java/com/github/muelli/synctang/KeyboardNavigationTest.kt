@@ -10,6 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
@@ -139,6 +141,11 @@ class KeyboardNavigationTest {
             }
         }
 
+        // Given a moment: the focus is asked for a frame or more after the first composition, and the window
+        // that holds it may only just have been given the focus itself, by the test before this one.
+        rule.waitUntil(5_000) {
+            rule.onNodeWithTag("primary").fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) == true
+        }
         rule.onNodeWithTag("primary").assertIsFocused()
         rule.onNodeWithTag("first").assertIsNotFocused()
     }

@@ -17,7 +17,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
-import androidx.compose.ui.test.onRoot
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import com.github.muelli.synctang.ui.ContentMaxWidth
@@ -99,9 +98,8 @@ class AdaptiveLayoutTest {
         }
         val unlock = rule.onNodeWithText("Unlock").getBoundsInRoot()
         assertTrue("the hero button is ${unlock.width} wide, at most $ContentMaxWidth", unlock.width <= ContentMaxWidth)
-        // Centred: as far from the left edge as from the right.
-        val root = rule.onRoot().getBoundsInRoot()
-        assertEquals((unlock.left - root.left).value, (root.right - unlock.right).value, 1f)
+        // Centred in the window it was forced to: as far from the left edge as from the right.
+        assertEquals(((1200.dp - unlock.width) / 2).value, unlock.left.value, 1f)
     }
 
     @Test
