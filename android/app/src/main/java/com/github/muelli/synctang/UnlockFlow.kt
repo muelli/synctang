@@ -977,7 +977,6 @@ class UnlockFlow(
                     is UnlockUiState.Connecting -> shown.copy(progress = next)
                     is UnlockUiState.Pairing -> shown.copy(progress = next)
                     is UnlockUiState.Working -> shown.copy(progress = next)
-                    else -> return@launch
                 }
             }
         }

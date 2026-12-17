@@ -5,7 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.github.muelli.synctang.ui.DoneScreen
 import com.github.muelli.synctang.ui.ReadinessChip
 import com.github.muelli.synctang.ui.SynctangTheme
