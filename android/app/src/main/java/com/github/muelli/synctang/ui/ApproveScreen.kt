@@ -58,10 +58,9 @@ internal fun ApproveScreen(
     // a stray Enter cannot unlock anything on its own, and putting
     // focus on Decline instead would mean every deliberate approval
     // starts with a Tab.
-    Button(
+    HeroButton(
         onClick = onApprove,
         modifier = Modifier
-            .heroAction()
             .focusRequester(rememberAutoFocusRequester())
             .shortcut(AppAction.APPROVE, onInvoke = onApprove)
             .focusRing(),

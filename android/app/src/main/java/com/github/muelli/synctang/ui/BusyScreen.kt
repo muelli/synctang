@@ -8,7 +8,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -49,6 +50,7 @@ import kotlinx.coroutines.delay
  * a live region: a counter announced every second would drown out everything
  * else a screen reader has to say. Nothing here takes focus; Cancel is as it was.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun Busy(
     message: String,
@@ -60,7 +62,8 @@ internal fun Busy(
 ) {
     machine?.let { MachineName(it) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        CircularProgressIndicator(modifier = Modifier.size(32.dp))
+        // Wavy, as Material 3 Expressive has it for a wait of unknown length that may run for a minute.
+        CircularWavyProgressIndicator(modifier = Modifier.size(48.dp))
         Spacer(Modifier.width(Spacing.between))
         Column {
             // Announced as it appears, since nothing else on this screen

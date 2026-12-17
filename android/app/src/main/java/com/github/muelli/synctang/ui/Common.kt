@@ -5,9 +5,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +17,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
@@ -23,8 +27,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,19 +41,28 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.muelli.synctang.Identity
 import com.github.muelli.synctang.KeyHolderKey
@@ -67,28 +85,64 @@ internal fun Machine.label(): String = name.ifBlank { deviceId }
  * The colours of the person's own phone (Material You: taken from the wallpaper), light or dark as the system is.
  * minSdk is 31, which is where dynamic colour starts, so there is no other scheme to fall back to.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SynctangTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val scheme = if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    MaterialTheme(colorScheme = scheme) {
+    // Material 3 Expressive: the springy motion scheme, and the components' expressive shapes and sizes.
+    MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive()) {
         Surface(modifier = Modifier.fillMaxSize(), content = content)
     }
 }
 
+/**
+ * How much of the window one column of content may take. A phone fills it; a tablet, a foldable
+ * unfolded or a freeform window on a desktop does not stretch a line of text across a metre of
+ * screen. 640 dp is about where a line of body text stops being comfortable to read.
+ */
+internal val ContentMaxWidth = 640.dp
+
+/** The widest the machine list grows: two columns of cards, where the window is wide enough. */
+internal val ListMaxWidth = 960.dp
+
+/**
+ * The width of the window in dp: of the window the app has, which on a tablet, an unfolded foldable or a
+ * desktop window is not the width of the screen, and which changes as the window is resized.
+ */
+@Composable
+internal fun windowWidth(): Dp {
+    val width = LocalWindowInfo.current.containerSize.width
+    return with(LocalDensity.current) { width.toDp() }
+}
+
+/** Where the machine list goes to two columns: the lower bound of the expanded width class. */
+internal val TwoColumnsFrom = 840.dp
+
 /** The scrolling column every screen is laid out in. */
 @Composable
-internal fun ScreenColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            // Edge to edge, the window does not shrink for the keyboard: the column does.
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(Spacing.screen),
-        verticalArrangement = Arrangement.spacedBy(Spacing.between),
-        content = content,
-    )
+internal fun ScreenColumn(
+    modifier: Modifier = Modifier,
+    maxWidth: Dp = ContentMaxWidth,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    // The column is centred and capped, but the scrolling area is the whole window: a mouse wheel or a
+    // two-finger scroll beside the column still scrolls it.
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                // Edge to edge, the window does not shrink for the keyboard: the column does.
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(Spacing.screen)
+                .widthIn(max = maxWidth)
+                .wrapContentWidth(Alignment.CenterHorizontally)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.between),
+            content = content,
+        )
+    }
 }
 
 /** The top of every screen: what it is, and in a sentence what to do. */
@@ -217,8 +271,50 @@ internal fun Labelled(label: String, value: String) {
     }
 }
 
+/**
+ * What a right click, or a long press, does: the context menu a desktop window and a tablet with a mouse are
+ * expected to have. A touch screen reaches the same menu by the long press, which is what it is for there.
+ * Only the secondary button counts, so that a primary click goes on to whatever is under the pointer.
+ */
+internal fun Modifier.contextMenu(onOpen: () -> Unit): Modifier = composed {
+    val open by rememberUpdatedState(onOpen)
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                    event.changes.forEach { it.consume() }
+                    open()
+                }
+            }
+        }
+    }.pointerInput(Unit) {
+        detectTapGestures(onLongPress = { open() })
+    }
+}
+
 /** The one thing a screen exists for, taller than the rest so it reads as such. */
 internal fun Modifier.heroAction(): Modifier = fillMaxWidth().heightIn(min = Spacing.heroHeight)
+
+/**
+ * The button a screen exists for: Material 3 Expressive's extra large button, which is rounded to a
+ * full pill and gives under the finger, in place of the plain one. A touch target of 64 dp and more.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun HeroButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapesFor(Spacing.heroHeight),
+        contentPadding = ButtonDefaults.contentPaddingFor(Spacing.heroHeight),
+        modifier = modifier.heroAction(),
+        content = content,
+    )
+}
 
 @Composable
 internal fun Identity.backingDescription(): String = when (backing) {

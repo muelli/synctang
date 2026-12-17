@@ -71,10 +71,9 @@ internal fun ReadyScreen(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        Button(
+        HeroButton(
             onClick = onPairAgain,
             modifier = Modifier
-                .heroAction()
                 .focusRequester(rememberAutoFocusRequester())
                 .shortcut(AppAction.PAIR_THIS_AGAIN, onInvoke = onPairAgain)
                 .focusRing(),
@@ -98,10 +97,9 @@ internal fun ReadyScreen(
     ) {
         Text(stringResource(R.string.readiness_check_again))
     }
-    Button(
+    HeroButton(
         onClick = onUnlock,
         modifier = Modifier
-            .heroAction()
             .focusRequester(rememberAutoFocusRequester())
             .shortcut(AppAction.UNLOCK, onInvoke = onUnlock)
             .focusRing(),

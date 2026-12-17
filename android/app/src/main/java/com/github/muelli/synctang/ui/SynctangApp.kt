@@ -111,7 +111,11 @@ private fun SynctangScreens(gate: BiometricGate, model: UnlockViewModel) {
         // The Surface around this already paints the background.
         containerColor = Color.Transparent,
     ) { padding ->
-        ScreenColumn(Modifier.padding(padding).semantics { paneTitle = screen }) {
+        ScreenColumn(
+            Modifier.padding(padding).semantics { paneTitle = screen },
+            // The list of machines is the one screen that uses more of a wide window.
+            maxWidth = if (about == null && state is UnlockUiState.Machines) ListMaxWidth else ContentMaxWidth,
+        ) {
             if (about != null) {
                 AboutScreen(about, appVersion())
                 return@ScreenColumn

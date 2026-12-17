@@ -2,6 +2,10 @@
 package com.github.muelli.synctang.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,6 +14,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,6 +48,7 @@ import com.github.muelli.synctang.rememberAutoFocusRequester
  * the key and the focus; every row up to the ninth also has Ctrl and its number, and the others are reached by
  * touch or by moving focus. Forgetting asks first.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MachinesScreen(
     state: UnlockUiState.Machines,
@@ -49,17 +58,29 @@ internal fun MachinesScreen(
     onPairAnother: () -> Unit,
 ) {
     ScreenHeader(stringResource(R.string.machines_title), stringResource(R.string.machines_hint))
-    state.machines.forEachIndexed { index, machine ->
-        MachineRow(
-            machine = machine,
-            readiness = state.readiness[machine.deviceId] ?: Readiness(),
-            first = index == 0,
-            place = index + 1,
-            onUnlock = { onUnlock(machine) },
-            onPairAgain = onPairAnother,
-            onCheckAgain = { onCheckAgain(machine) },
-            onForget = { onForget(machine) },
-        )
+    // Cards side by side where the window is wide enough for two, one under the other where it is not.
+    // The order is the same either way, left to right and then down, so that the first card, which has
+    // the focus and the Unlock key, is the first on the screen.
+    val columns = if (windowWidth() >= TwoColumnsFrom) 2 else 1
+    FlowRow(
+        maxItemsInEachRow = columns,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.between),
+        verticalArrangement = Arrangement.spacedBy(Spacing.between),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        state.machines.forEachIndexed { index, machine ->
+            MachineRow(
+                machine = machine,
+                readiness = state.readiness[machine.deviceId] ?: Readiness(),
+                first = index == 0,
+                place = index + 1,
+                onUnlock = { onUnlock(machine) },
+                onPairAgain = onPairAnother,
+                onCheckAgain = { onCheckAgain(machine) },
+                onForget = { onForget(machine) },
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
     TextButton(
         onClick = onPairAnother,
@@ -79,8 +100,10 @@ private fun MachineRow(
     onPairAgain: () -> Unit,
     onCheckAgain: () -> Unit,
     onForget: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var confirmForget by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     if (confirmForget) {
         ForgetDialog(machine, onConfirm = { confirmForget = false; onForget() }, onDismiss = { confirmForget = false })
     }
@@ -88,9 +111,23 @@ private fun MachineRow(
         if (machine.needsPairing) R.string.pair_machine_again_named else R.string.unlock_machine_named,
         machine.label(),
     )
+    // A card for each machine, filled so that it reads as one thing against the surface: what is in it
+    // belongs to this machine and to none of the others.
+    ElevatedCard(
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = modifier.testTag("machine_row_${machine.deviceId}").contextMenu { menuOpen = true },
+    ) {
+    MachineMenu(
+        open = menuOpen,
+        machine = machine,
+        onDismiss = { menuOpen = false },
+        onPress = if (machine.needsPairing) onPairAgain else onUnlock,
+        onCheckAgain = onCheckAgain,
+        onForget = { confirmForget = true },
+    )
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.small),
-        modifier = Modifier.testTag("machine_row_${machine.deviceId}"),
+        modifier = Modifier.padding(Spacing.between),
     ) {
         Text(
             machine.label(),
@@ -142,6 +179,38 @@ private fun MachineRow(
                 Text(stringResource(R.string.forget_action))
             }
         }
+    }
+    }
+}
+
+/**
+ * What a right click on a machine's card offers: the card's own actions, which are all on the card as well.
+ * The shortcuts stay with the buttons on the card; a menu entry is only another way to press one.
+ */
+@Composable
+private fun MachineMenu(
+    open: Boolean,
+    machine: Machine,
+    onDismiss: () -> Unit,
+    onPress: () -> Unit,
+    onCheckAgain: () -> Unit,
+    onForget: () -> Unit,
+) {
+    DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
+        DropdownMenuItem(
+            text = { Text(stringResource(if (machine.needsPairing) R.string.pair_this_again else R.string.unlock_action)) },
+            onClick = { onDismiss(); onPress() },
+        )
+        if (!machine.needsPairing) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.readiness_check_again)) },
+                onClick = { onDismiss(); onCheckAgain() },
+            )
+        }
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.forget_action)) },
+            onClick = { onDismiss(); onForget() },
+        )
     }
 }
 
