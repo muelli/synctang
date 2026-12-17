@@ -21,9 +21,9 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 cd android
-./gradlew assembleRelease -Psynctang.goMobileTarget=${GOMOBILE_TARGET:-android/amd64} -Psynctang.cameraAtOnce=false
+./gradlew assembleRelease "-Psynctang.goMobileTarget=${GOMOBILE_TARGET:-android/amd64}" -Psynctang.cameraAtOnce=false
 cd ..
-apk=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+apk=$(find android/app/build/outputs/apk/release -name "*.apk" | head -1)
 
 keytool -genkeypair -keystore "$work/smoke.jks" -storepass smokesmoke -keypass smokesmoke \
   -alias smoke -keyalg EC -groupname secp256r1 -validity 2 -dname "CN=smoke" >/dev/null 2>&1
