@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -335,6 +337,11 @@ class ScreenShortcutsTest {
     @Test
     fun readyStartsOnUnlock() {
         show { ReadyScreen(UnlockUiState.Ready(machine, identity), {}, {}, {}) }
+        // Given a moment: the focus is asked for a frame or more after the first composition, and leaving touch mode
+        // (which the test does before this) reaches the window of the test a little later than the call returns.
+        rule.waitUntil(5_000) {
+            rule.onNodeWithText("Unlock").fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) == true
+        }
         rule.onNodeWithText("Unlock").assertIsFocused()
     }
 }
