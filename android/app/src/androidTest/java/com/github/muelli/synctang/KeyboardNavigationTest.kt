@@ -10,6 +10,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.focus.focusRequester
@@ -132,6 +135,8 @@ class KeyboardNavigationTest {
     fun autoFocusFocusesOnFirstComposition() {
         rule.setContent {
             val requester = rememberAutoFocusRequester()
+            val input = LocalInputModeManager.current
+            SideEffect { input.requestInputMode(InputMode.Keyboard) }
             Column {
                 Button(onClick = {}, modifier = Modifier.testTag("first")) { Text("first") }
                 Button(

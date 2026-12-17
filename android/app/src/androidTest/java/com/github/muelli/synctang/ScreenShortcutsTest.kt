@@ -9,6 +9,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsFocused
@@ -71,6 +74,11 @@ class ScreenShortcutsTest {
 
     private fun show(content: @Composable () -> Unit) {
         rule.setContent {
+            // Out of touch mode, as a person with a keyboard is once a key has been pressed: a button takes
+            // the focus in this mode and not in the other. Asked for here, because leaving it from the
+            // outside, as setUp does, does not always reach this window before the screen asks for the focus.
+            val input = LocalInputModeManager.current
+            SideEffect { input.requestInputMode(InputMode.Keyboard) }
             CompositionLocalProvider(LocalShortcuts provides registry) {
                 SynctangTheme { ScreenColumn { content() } }
             }
