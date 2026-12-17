@@ -33,9 +33,9 @@ Repo: https://github.com/muelli/synctang.git
 Binaries: https://github.com/muelli/synctang/releases/download/v%c/synctang-%c.apk
 
 Builds:
-  - versionName: '493'
-    versionCode: 493
-    commit: 744f8d70f40bb52c11718c63c1ee43d0c855bb8b
+  - versionName: '507'
+    versionCode: 507
+    commit: 41209ec3901beb5ce5cf819e48e48fc0b0cb4caa
     subdir: android/app
     sudo:
       - apt-get update
@@ -79,5 +79,5 @@ MaintainerNotes: |-
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
 UpdateCheckData: '|^v(\d+)$||^v(\d+)$'
-CurrentVersion: '493'
-CurrentVersionCode: 493
+CurrentVersion: '507'
+CurrentVersionCode: 507
