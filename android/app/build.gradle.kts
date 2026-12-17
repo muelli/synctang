@@ -94,7 +94,8 @@ android {
         release {
             buildConfigField("boolean", "NO_BIOMETRIC", "false")
             buildConfigField("boolean", "CAMERA_AT_ONCE", "true")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

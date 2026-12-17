@@ -147,6 +147,14 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
           ./gradlew connectedDebugAndroidTest -Psynctang.goMobileTarget=android/amd64
 
+      - name: Start the release build
+        # The release build is shrunk by R8, and the tests above run the debug build, which is not: see the script.
+        timeout-minutes: 25
+        working-directory: .
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
+          ./scripts/ci-release-smoke.sh
+
       - name: Collect logs
         if: always()
         timeout-minutes: 5

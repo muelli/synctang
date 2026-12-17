@@ -5,3 +5,8 @@
 # Java sources references them in a way a shrinker can follow.
 -keep class mobile.** { *; }
 -keep class go.** { *; }
+
+# Tink, which androidx.security.crypto brings, names annotation classes that are only
+# for static checkers and are not in the app. Nothing looks them up at runtime.
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
