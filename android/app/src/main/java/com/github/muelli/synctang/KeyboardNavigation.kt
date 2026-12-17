@@ -77,7 +77,9 @@ fun rememberAutoFocusRequester(key: Any? = Unit): FocusRequester {
         // composes it conditionally) must not spin forever.
         repeat(ATTACH_ATTEMPTS) {
             withFrameNanos { }
-            if (runCatching { requester.requestFocus() }.isSuccess) {
+            // False is an answer too: the node is attached but cannot take the focus yet, which is the case
+            // for a frame or two after it first appears, and not a reason to stop asking.
+            if (runCatching { requester.requestFocus() }.getOrDefault(false)) {
                 return@LaunchedEffect
             }
         }
@@ -85,7 +87,7 @@ fun rememberAutoFocusRequester(key: Any? = Unit): FocusRequester {
     return requester
 }
 
-private const val ATTACH_ATTEMPTS = 5
+private const val ATTACH_ATTEMPTS = 30
 
 /**
  * Makes Tab and Shift-Tab move focus rather than reach the field
