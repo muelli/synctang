@@ -44,9 +44,10 @@ Builds:
     gradle:
       - yes
     srclibs:
-      - go@master
+      - go@go1.26.0
     prebuild:
-      - GOTAG=$(awk '$1=="toolchain"{t=$2} $1=="go"{g="go"$2} END{if(t!="")print t;else print g}' ../../go.mod)
+      - GOTAG=$(awk '$1=="toolchain"{t=$2} $1=="go"{g="go"$2} END{if(t!="")print t;else
+        print g}' ../../go.mod)
       - git -C $$go$$ checkout -q -f "$GOTAG"
     build:
       - pushd $$go$$/src
@@ -70,8 +71,8 @@ MaintainerNotes: |-
   The Android app links a gomobile .aar built from this repository's Go
   packages (mobile/, mrcore/). The build creates it in build: with the Go
   release that go.mod names (its toolchain line, else its go line), built from
-  the upstream tag (srclibs go, which prebuild: checks out at that tag, and
-  bootstrapped by Debian's golang-go), because the Go version is part of the
+  the upstream tag (srclibs go, whose first tag only has to exist: prebuild:
+  checks out the one go.mod names; Debian's golang-go is the bootstrap), because the Go version is part of the
   library and the release is built with that exact version, and so that a
   change of Go version is made in the source and needs no change here; scripts/gomobile-bind.sh holds the flags
   and is the script CI uses. Gradle then skips its own bind step
