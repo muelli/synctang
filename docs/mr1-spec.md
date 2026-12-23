@@ -501,10 +501,11 @@ document did not run separately):
   exchange by a timeout (three minutes, `exchangeTimeout`, `[I]`) and
   closes the connection when it expires.
 
-Out of scope: three further messages (`PairChallenge`, `PairRequest`,
-`PairResult`) belong to the pairing step in which a key holder's `S`
-reaches the machine. They use the same framing and are defined in
-`mrcore/pair.go`; this document does not specify them.
+Out of scope: four further messages (`PairRequest`, `PairChallenge`,
+`PairResponse` and `PairResult`, sent in that order) belong to the
+pairing step in which a key holder's `S` reaches the machine. They use
+the same framing and are defined in `mrcore/pair.go`; this document
+does not specify them.
 
 ## 10. Test vectors and a worked example
 
