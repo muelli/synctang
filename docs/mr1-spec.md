@@ -45,7 +45,7 @@ only ECDH, not general scalar multiplication, and can therefore return
 only the x-coordinate of a result (Android Keystore, TPM 2.0).
 
 In scope: the group, the encodings, the key derivation, the authenticated
-encryption, the on-disk token, enrolment, recovery, and the six
+encryption, the on-disk token, enrolment, recovery, and the four
 messages of the recovery exchange. Out of scope: how machine and key
 holder find each other and authenticate each other (the transport), how
 a key holder's public key reaches the machine (pairing), and what the
@@ -255,7 +255,7 @@ valid LUKS2 token document. Nothing in it is secret.
 | `type` | string | The constant `"mr-1"`. |
 | `version` | integer | The constant `1` for this specification. The reference encoder does not force it, so a `Token` built with another version writes a document that no reader accepts `[I]`. |
 | `keyslots` | array of strings | LUKS2 keyslot identifiers (decimal numbers as strings) holding the volume keys. Required by LUKS2 even when empty; not part of MR-1. A writer MUST emit `[]` rather than `null` or omit it; the reference encoder substitutes `[]` for a nil list `[V]` (`TestTokenAlwaysEncodesAKeyslotsArray`). |
-| `recipients` | array of Recipient | One entry per enrolled key holder. The reference encoder writes a nil list as `null`, so a writer SHOULD emit `[]` `[I]`. |
+| `recipients` | array of Recipient | One entry per enrolled key holder. A writer SHOULD emit `[]` when there is none. A reader MUST take `[]`, `null` and an absent field alike as no recipients: the reference encoder writes a nil list as `null`, and writes it as `null` again when it rewrites a token that had no such field or `null` `[V]`. |
 | `machine` | object | `{"name": string, "transport_id": string}`: a label for the machine and its transport identity, shown to a key holder before approval. |
 
 Recipient:
@@ -290,6 +290,35 @@ independently with its own random `P` (section 7), so recovering through
 one recipient yields that recipient's `P`, which opens that recipient's
 keyslot and no other `[I]` (`cmd/synctang-unlocker/enrol.go` calls `Enrol` once
 per recipient and adds one keyslot per call).
+
+### 6.1 Encoding
+
+The token and the wire messages have no canonical encoding. Nothing in
+MR-1 hashes, signs or compares their JSON text: `kid` is a hash of the
+bytes of `S`, and the AEAD has no associated data. A reader MUST parse
+the text as JSON and MUST NOT depend on the order of keys, on white
+space, or on how a character in a string is escaped.
+
+The bytes shown in sections 10.3 and 10.4 are those of the reference
+encoder (Go's `encoding/json`). An implementation that wants to
+reproduce them, for example to compare its output with the vectors,
+needs what follows. None of it is a requirement of the protocol `[V]`
+(probe programs calling `mrcore`; the section 10 frames and token).
+
+- No white space between tokens.
+- Top-level token keys, known and unknown together, in bytewise order.
+- Recipient keys in the order `kid`, `S`, `C`, `ct`, `nonce`,
+  `transport`; `machine` as `name`, `transport_id`; `Hello` as `name`,
+  `purpose`; `RecoverRequest` as `kid`, `X`; `RecoverResult` as `ok`, `error`.
+- In a string the encoder writes: `"` and `\` with a backslash;
+  backspace, form feed, line feed, carriage return and tab as `\b`,
+  `\f`, `\n`, `\r`, `\t`; other control characters below U+0020, and
+  `<`, `>`, `&`, U+2028 and U+2029, as `\u` with four lower-case hex
+  digits; `/` and every other character as itself.
+- A value the encoder keeps without interpreting it (an unknown
+  top-level field, or a recipient's `transport`) is written compacted.
+  Inside its strings `<`, `>`, `&`, U+2028 and U+2029 are escaped as
+  above, and escapes already in the text stay as they were written.
 
 ## 7. Enrolment
 
@@ -602,7 +631,7 @@ values out of section 10 of this file, recomputed `S`, `C`, `kid`, `K`,
 `k`, `ct`, `E`, `X`, `Y`, `xOnly` and `eS` from the scalars using only
 the definitions in sections 2 to 8, ran the x-only trial (the even
 candidate failed the tag check, the odd one recovered `P`), rebuilt the
-token JSON and the six wire frames, and compared everything with this
+token JSON and the wire frames of section 10.4, and compared everything with this
 file and with `testdata/mr1.json`. All checks passed. A copy of the
 file with one hexadecimal digit of `ct` altered made the script fail, so
 the comparison is not vacuous. The script is not kept in the repository;
