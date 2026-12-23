@@ -16,6 +16,10 @@
          when there is no Internet. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
+    <!-- From Android 17, reaching anything on the network around the phone, by multicast or by a direct
+         connection, needs the person's permission; see LocalNetwork. The relay needs none. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
     <!-- Pairing by QR code is the only camera use, and a phone without
          one can still be paired by typing the machine's device ID. -->
     <uses-feature

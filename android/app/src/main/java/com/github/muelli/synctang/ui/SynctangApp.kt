@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.muelli.synctang.BackAction
 import com.github.muelli.synctang.BiometricGate
+import com.github.muelli.synctang.LocalNetwork
+import com.github.muelli.synctang.PairingPayload
 import com.github.muelli.synctang.R
 import com.github.muelli.synctang.UnlockUiState
 import com.github.muelli.synctang.UnlockViewModel
@@ -92,6 +94,18 @@ private fun SynctangScreens(gate: BiometricGate, model: UnlockViewModel) {
     val activity = LocalContext.current as? Activity
     SideEffect { activity?.title = windowTitle }
 
+    val context = LocalContext.current
+    val withLocalNetwork = rememberLocalNetworkAsk()
+    // A link that carries a code is about to be dialled; anything else is only looked at.
+    val pair = { scanned: String ->
+        if (PairingPayload.parse(scanned) != null && PairingPayload.pairingCode(scanned) != null) {
+            withLocalNetwork { model.pair(scanned) }
+            true
+        } else {
+            model.pair(scanned)
+        }
+    }
+
     val snackbar = remember { SnackbarHostState() }
     UndoForget(forgottenIn(state), snackbar, model)
 
@@ -122,17 +136,17 @@ private fun SynctangScreens(gate: BiometricGate, model: UnlockViewModel) {
             }
             when (val current = state) {
                 is UnlockUiState.NeedsPairing ->
-                    PairingScreen(current, model::pair, model::keepCurrentMachine, onEnrolByHand = { aboutOpen = true })
+                    PairingScreen(current, pair, model::keepCurrentMachine, onEnrolByHand = { aboutOpen = true })
                 is UnlockUiState.Ready -> ReadyScreen(
                     current,
-                    { model.connect(gate) },
+                    { withLocalNetwork { model.connect(gate) } },
                     model::startPairing,
                     { model.checkAgain() },
                     { model.forget(current.machine.deviceId) },
                 )
                 is UnlockUiState.Machines -> MachinesScreen(
                     current,
-                    { machine -> model.connect(machine, gate) },
+                    { machine -> withLocalNetwork { model.connect(machine, gate) } },
                     { machine -> model.checkAgain(machine.deviceId) },
                     { machine -> model.forget(machine.deviceId) },
                     model::startPairing,
@@ -145,7 +159,13 @@ private fun SynctangScreens(gate: BiometricGate, model: UnlockViewModel) {
                     Busy(stringResource(R.string.unlock_working), current.machine, current.progress)
                 is UnlockUiState.Approve -> ApproveScreen(current, { model.approve(gate) }, model::cancel)
                 is UnlockUiState.Done -> DoneScreen(current, model::refresh)
-                is UnlockUiState.Failed -> FailedScreen(current, model::refresh, model::startPairing)
+                is UnlockUiState.Failed -> FailedScreen(
+                    current,
+                    model::refresh,
+                    model::startPairing,
+                    localNetworkMissing = LocalNetwork.missing(context),
+                    onOpenSettings = { context.startActivity(LocalNetwork.settings(context)) },
+                )
                 is UnlockUiState.SoftwareKeyRefused -> SoftwareKeyScreen(model::allowSoftwareKey)
                 is UnlockUiState.KeyNeedsReplacing ->
                     KeyNeedsReplacingScreen(current.problem, model::refresh, model::replaceKey)

@@ -38,6 +38,12 @@ on:
 
 jobs:
   instrumented:
+    # On the Android the app has long run on, and on the one it targets, where the local network needs a
+    # permission and a large screen ignores what an app says about its orientation.
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["android-34", "android-37.0"]
     runs-on: ubuntu-26.04
     timeout-minutes: 45
     defaults:
@@ -86,7 +92,7 @@ jobs:
             "ndk;27.2.12479018" \
             "emulator" \
             "platform-tools" \
-            "system-images;android-34;google_apis;x86_64"
+            "system-images;${{ matrix.image }};google_apis;x86_64"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
       - name: Install gomobile
@@ -129,7 +135,7 @@ jobs:
           ls -l /dev/kvm || true
           echo "ANDROID_HOME=$ANDROID_HOME"
           ls "$ANDROID_HOME/cmdline-tools" || true
-          ls "$ANDROID_HOME/system-images/android-34/google_apis" || true
+          ls "$ANDROID_HOME/system-images/${{ matrix.image }}/google_apis" || true
           "$ANDROID_HOME/emulator/emulator" -version 2>&1 | head -5 || true
           java -version 2>&1 | head -2
           free -m
@@ -140,7 +146,7 @@ jobs:
         # see scripts/ci-boot-emulator.sh. The step limit is a backstop.
         timeout-minutes: 20
         working-directory: .
-        run: ./scripts/ci-boot-emulator.sh ci
+        run: SYSTEM_IMAGE="system-images;${{ matrix.image }};google_apis;x86_64" ./scripts/ci-boot-emulator.sh ci
 
       - name: Run the instrumented tests
         run: |
@@ -187,7 +193,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: instrumented-test-results
+          name: instrumented-test-results-${{ matrix.image }}
           path: |
             android/app/build/reports/androidTests/
             android/app/build/outputs/androidTest-results/

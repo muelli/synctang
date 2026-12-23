@@ -9,6 +9,7 @@ import android.view.KeyboardShortcutInfo
 import android.view.Menu
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModelProvider
 import com.github.muelli.synctang.ui.ShortcutRegistry
@@ -32,10 +33,22 @@ import com.github.muelli.synctang.ui.SynctangTheme
  */
 class MainActivity : FragmentActivity() {
 
+    private companion object {
+        const val UNLOCK_WAITING = "unlock-waiting"
+    }
+
     /** What the screens on show can be told to do by key; see [ShortcutRegistry]. */
     private val shortcuts = ShortcutRegistry()
 
     private lateinit var gate: BiometricGate
+
+    /** The machine a shortcut or the widget asked to unlock, while Android asks about the local network. */
+    private var unlockWaiting: String? = null
+
+    private val askLocalNetwork = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        unlockWaiting?.let(::unlock)
+        unlockWaiting = null
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Drawn behind the status and navigation bars, as every app is on a current Android; the Scaffold pads
@@ -47,6 +60,7 @@ class MainActivity : FragmentActivity() {
         // branch inside the flow that could behave differently in the
         // build people actually use.
         gate = if (TestMode.noBiometric) OpenGate else BiometricGateImpl(this)
+        unlockWaiting = savedInstanceState?.getString(UNLOCK_WAITING)
         setContent {
             SynctangTheme {
                 SynctangApp(gate, shortcuts)
@@ -64,7 +78,21 @@ class MainActivity : FragmentActivity() {
     /** Takes what the entry activity left, if anything: never anything from this activity's own intent. */
     private fun askedToUnlock() {
         val deviceId = PendingUnlock.app.take() ?: return
+        if (LocalNetwork.missing(this)) {
+            unlockWaiting = deviceId
+            askLocalNetwork.launch(LocalNetwork.PERMISSION)
+        } else {
+            unlock(deviceId)
+        }
+    }
+
+    private fun unlock(deviceId: String) {
         ViewModelProvider(this)[UnlockViewModel::class.java].unlockRequested(deviceId, gate)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        unlockWaiting?.let { outState.putString(UNLOCK_WAITING, it) }
     }
 
     /**

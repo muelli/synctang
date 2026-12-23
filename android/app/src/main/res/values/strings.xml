@@ -159,6 +159,7 @@
     <string name="error_approval_expired">The machine stopped waiting for an answer, so nothing was sent. Unlock again when you are ready to approve.</string>
     <string name="error_title">That did not work</string>
     <string name="error_retry">Try again</string>
+    <string name="error_local_network">To reach a machine on the same network as this phone, synctang needs the “Nearby devices” permission. Without it, it can only reach machines over the Internet.</string>
     <string name="error_scan_again">Scan again</string>
     <string name="error_details_show">Details</string>
     <string name="error_details_hide">Hide details</string>

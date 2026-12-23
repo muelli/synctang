@@ -308,6 +308,10 @@ LAN, IPv4 only, same broadcast domain) and the public Syncthing relay
 network at once, and use whichever finds the other first. Details in
 `transport.md`.
 
+On Android 17 and later the app asks for the "Nearby devices" permission the first time it pairs or
+unlocks. It needs it to reach anything on your own network. Without it, it can only reach a machine over
+the Internet.
+
 ## Use your own relay and discovery server
 
 The public Syncthing relay pool and discovery servers are the default. To use

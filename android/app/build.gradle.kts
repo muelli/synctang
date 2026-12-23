@@ -23,7 +23,7 @@ android {
         // to leave the Keystore, which is exactly what this app exists
         // to avoid.
         minSdk = 31
-        targetSdk = 36
+        targetSdk = 37
 
         // versionCode must stay monotonic even when built from a source
         // tarball with no .git directory, which is how F-Droid builds.

@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,7 +26,13 @@ import com.github.muelli.synctang.focusRing
 import com.github.muelli.synctang.rememberAutoFocusRequester
 
 @Composable
-internal fun FailedScreen(state: UnlockUiState.Failed, onRetry: () -> Unit, onScanAgain: () -> Unit) {
+internal fun FailedScreen(
+    state: UnlockUiState.Failed,
+    onRetry: () -> Unit,
+    onScanAgain: () -> Unit,
+    localNetworkMissing: Boolean = false,
+    onOpenSettings: () -> Unit = {},
+) {
     StatusHeader(
         Icons.Filled.Warning,
         MaterialTheme.colorScheme.error,
@@ -53,6 +60,19 @@ internal fun FailedScreen(state: UnlockUiState.Failed, onRetry: () -> Unit, onSc
             .focusRing(),
     ) {
         Text(stringResource(if (scanAgain) R.string.error_scan_again else R.string.error_retry))
+    }
+    // A machine next to the phone cannot be found or reached without this, and nothing above says so.
+    if (localNetworkMissing) {
+        Text(stringResource(R.string.error_local_network), style = MaterialTheme.typography.bodyMedium)
+        OutlinedButton(
+            onClick = onOpenSettings,
+            modifier = Modifier
+                .fillMaxWidth()
+                .shortcut(AppAction.OPEN_SETTINGS, onInvoke = onOpenSettings)
+                .focusRing(),
+        ) {
+            Text(stringResource(R.string.pair_open_settings))
+        }
     }
     // Of no use to most people, but the one thing worth quoting in a
     // bug report, so it is selectable. Below the action, so that it
