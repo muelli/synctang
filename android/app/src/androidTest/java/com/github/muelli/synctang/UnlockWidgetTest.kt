@@ -34,6 +34,7 @@ class UnlockWidgetTest {
 
     @Before
     fun pair() {
+        grantLocalNetwork()
         PairingStore(context).saveMachine(machine)
     }
 

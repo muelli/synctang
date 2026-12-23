@@ -28,6 +28,7 @@ class EntryPointsTest {
 
     @Before
     fun pairWithAMachine() {
+        grantLocalNetwork()
         PairingStore(context).saveMachine(machine)
     }
 
