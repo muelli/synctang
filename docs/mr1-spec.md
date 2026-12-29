@@ -182,6 +182,11 @@ documents in which every field holding bytes is a JSON string containing
 produced by `mrcore` in section 10.4; decoding checked with Go's decoder:
 padding required, URL-safe alphabet refused). Implementations MUST emit
 exactly this form and SHOULD refuse input in any other base64 variant.
+The reference decoder is more lenient than that in two ways: it skips
+line breaks (`\r`, `\n`) inside the string, and it ignores non-zero
+bits left over in the last character before the padding `[V]` (probe).
+A stricter receiver refuses input the reference would take; a
+conforming sender produces neither.
 
 The test-vector file (section 10) is the only place hexadecimal is used
 for these values; hexadecimal there is a presentation choice for a
@@ -306,7 +311,10 @@ needs what follows. None of it is a requirement of the protocol `[V]`
 (probe programs calling `mrcore`; the section 10 frames and token).
 
 - No white space between tokens.
-- Top-level token keys, known and unknown together, in bytewise order.
+- Top-level token keys, known and unknown together, sorted by their
+  UTF-8 bytes. That is code point order, which is not the UTF-16 order
+  that Java, Kotlin and JavaScript sort strings by: the two differ for
+  characters above U+FFFF.
 - Recipient keys in the order `kid`, `S`, `C`, `ct`, `nonce`,
   `transport`; `machine` as `name`, `transport_id`; `Hello` as `name`,
   `purpose`; `RecoverRequest` as `kid`, `X`; `RecoverResult` as `ok`, `error`.
@@ -358,6 +366,13 @@ and not specified here).
    recipient's stored point.
 2. Send `RecoverRequest{kid, X}` (section 9).
 
+`C` comes from the token, so the machine MUST refuse one that is not a
+point on the curve. It SHOULD also check `S` (a point on the curve) and
+`kid` (32 bytes) at this stage, so that a damaged token fails before a
+human is asked to approve. The reference machine checks `C` here, `S`
+only when it finishes, and does not check the length of `kid` `[I]`
+(`mrcore/mr1.go`: `ChallengeStart`, `FinishXOnly`).
+
 `X` is uniformly distributed to anyone who does not know `C`'s discrete
 logarithm: `E` is a fresh uniform point that blinds `C`. This is what
 keeps `K` and `P` from the key holder and from an eavesdropper.
@@ -366,13 +381,13 @@ keeps `K` and `P` from the key holder and from an eavesdropper.
 
 1. Look up the private scalar for `kid`. If there is none, or the human
    operator declines, reply with `RecoverResponse{error}` and stop.
-   The reference laptop key holder does not do either: it holds one
-   scalar, ignores `kid`, and closes the channel with an error instead of
-   sending an `error` response `[I]` (`cmd/synctang-keyholder/unlock.go`). The
-   phone also ignores `kid`, which it keeps for display only `[I]`
-   (`mobile/mobile.go`). Only the
-   phone sends one `[I]` (`mobile/mobile.go`). A machine MUST therefore
-   treat a closed channel as a failed recovery.
+   The reference key holders do less than this `[I]`. The laptop one
+   (`cmd/synctang-keyholder/unlock.go`) holds one scalar, ignores
+   `kid`, and closes the channel without sending an `error` response.
+   The phone (`mobile/mobile.go`) also ignores `kid`, which it keeps for
+   display only, but does send an `error` response when its operator
+   declines. A machine MUST therefore treat a closed channel as a failed
+   recovery too.
 2. Validate `X`: it MUST be non-empty, MUST NOT be `O` (the single byte
    `0x00`), and MUST be a valid curve point. Refuse otherwise. The
    point is chosen by the peer and the key holder is about to apply its
