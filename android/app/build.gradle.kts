@@ -121,6 +121,12 @@ android {
         // build supplies these, so a clash here means a duplicated
         // dependency rather than something to merge.
         resources.excludes += "META-INF/*.kotlin_module"
+        // Compresses the native libraries in the APK. One APK carries the gomobile library for four ABIs,
+        // about 12 MB each, which is most of the download; compressed they are about half that. The price
+        // is that Android unpacks the one it needs at install. With all four in the APK that still leaves
+        // less on the phone than before.
+        // Asked for by f-droid.org's reviewers, who count the download.
+        jniLibs.useLegacyPackaging = true
     }
 }
 
