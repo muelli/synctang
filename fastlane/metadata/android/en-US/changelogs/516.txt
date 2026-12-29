@@ -1,0 +1,2 @@
+- A much smaller download.
+- Android 17: the app asks for the "Nearby devices" permission, which it needs to reach a machine on your own network. Without it, it can still reach machines over the Internet.
