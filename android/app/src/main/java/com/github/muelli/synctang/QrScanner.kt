@@ -20,6 +20,7 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
@@ -122,11 +124,16 @@ fun QrScanner(
 
     // The preview is no use to a keyboard, so Tab skips it; the buttons
     // shown instead of it above are reachable as usual.
-    Box(modifier.notKeyboardFocusable()) {
+    // The camera's picture has its own shape and is scaled to cover the box, so it is bigger than the box
+    // one way or the other, and has to be cut to it.
+    Box(modifier.notKeyboardFocusable().clipToBounds()) {
         AndroidView(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             factory = { viewContext ->
                 val previewView = PreviewView(viewContext)
+                // Drawn as a view like any other (a TextureView), so that the cut above holds on every phone.
+                // The default may be a SurfaceView, a layer of its own, where that is up to the system.
+                previewView.implementationMode = PreviewView.ImplementationMode.COMPATIBLE
                 val providerFuture = ProcessCameraProvider.getInstance(viewContext)
                 providerFuture.addListener({
                     val provider = providerFuture.get()
